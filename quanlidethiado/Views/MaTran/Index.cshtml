@@ -1,0 +1,459 @@
+﻿@model List<DTO.MaTranDe>
+@{
+    ViewData["Title"] = "Ma trận Đề thi";
+    var vaiTro = Context.Session.GetString("VaiTro");
+    var gopYMap = ViewBag.GopYMap as Dictionary<int, string> ?? new Dictionary<int, string>();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1" style="color: #202124;">
+            @(vaiTro == "TBM" ? "Thẩm định Ma trận Đề thi" : "Danh sách Ma trận Đề thi")
+        </h3>
+        <div class="text-muted">Khung cấu trúc đề thi chuẩn hóa theo chương và mức độ nhận thức</div>
+    </div>
+    @if (vaiTro == "GV")
+    {
+        <a asp-action="Create" class="md-btn md-btn-primary">
+            <span class="material-symbols-outlined">add_circle</span>
+            Cấu hình Ma trận mới
+        </a>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="md-card text-center py-5 px-4 mb-4" style="background: linear-gradient(180deg, #ffffff 0%, #f8f9fa 100%);">
+        <div class="d-inline-flex p-3 rounded-circle mb-3" style="background-color: #e8f0fe; color: #1a73e8;">
+            <span class="material-symbols-outlined" style="font-size: 56px;">grid_view</span>
+        </div>
+        <h4 class="fw-bold text-dark mb-2">Chưa có Ma trận Đề thi nào trong danh sách</h4>
+        <p class="text-muted mx-auto mb-4" style="max-width: 600px; font-size: 15px; line-height: 1.6;">
+            Ma trận đề thi là khung quy chuẩn định lượng số câu hỏi, chương mục và các mức độ nhận thức (Nhận biết, Thông hiểu, Vận dụng, Vận dụng cao) nhằm phục vụ trích xuất đề thi ngẫu nhiên tự động và đảm bảo công bằng khảo thí.
+        </p>
+        @if (vaiTro == "GV")
+        {
+            <a asp-action="Create" class="md-btn md-btn-primary md-btn-lg">
+                <span class="material-symbols-outlined">add_circle</span>
+                Tạo và Cấu hình Ma trận mới ngay
+            </a>
+        }
+        else if (vaiTro == "TBM")
+        {
+            <div class="d-inline-flex align-items-center gap-2 p-2 px-3 rounded-pill bg-light text-muted border small">
+                <span class="material-symbols-outlined" style="font-size: 18px; color: #f2994a;">hourglass_top</span>
+                Hệ thống đang chờ Giảng viên gửi cấu hình ma trận đề để Bộ môn thẩm định.
+            </div>
+        }
+    </div>
+}
+else
+{
+    <!-- Thống kê trạng thái ma trận -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-md-3">
+            <div class="md-stat-card py-3 px-4">
+                <div class="md-stat-label">Tổng ma trận</div>
+                <div class="md-stat-number text-primary">@Model.Count</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="md-stat-card py-3 px-4">
+                <div class="md-stat-label">Đã phê duyệt</div>
+                <div class="md-stat-number text-success">@Model.Count(m => m.TrangThai == "DaDuyet")</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="md-stat-card py-3 px-4">
+                <div class="md-stat-label">Chờ thẩm định</div>
+                <div class="md-stat-number text-warning">@Model.Count(m => m.TrangThai == "ChoDuyet")</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="md-stat-card py-3 px-4">
+                <div class="md-stat-label">Bản nháp / Từ chối</div>
+                <div class="md-stat-number text-muted">@Model.Count(m => m.TrangThai == "Nhap" || m.TrangThai == "TuChoi")</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="md-table-wrapper">
+        <div class="table-responsive">
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th>Tên Ma trận</th>
+                        <th>Môn học</th>
+                        <th>Hình thức</th>
+                        <th>Thời lượng & Số câu</th>
+                        <th>Cơ cấu điểm</th>
+                        <th>Trạng thái</th>
+                        <th style="width: 170px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-dark">@m.TenMaTran</div>
+                                <div class="text-muted small">Người lập: @m.NguoiTao?.HoTen</div>
+                            </td>
+                            <td>@m.MonHoc?.TenMonHoc</td>
+                            <td>
+                                <span class="md-chip md-chip-neutral">@m.HinhThucThi</span>
+                            </td>
+                            <td>
+                                <div><strong>@m.TongSoCau câu</strong> / @m.ThoiGianLamBai phút</div>
+                            </td>
+                            <td class="small">
+                                <div>TN: <span class="text-primary fw-bold">@m.TongDiemTracNghiem đ</span> | TL: <span class="text-success fw-bold">@m.TongDiemTuLuan đ</span></div>
+                                <div class="text-muted">Tổng thang điểm: <strong>@m.TongDiem đ</strong></div>
+                            </td>
+                            <td>
+                                @if (m.TrangThai == "DaDuyet")
+                                {
+                                    <span class="md-chip md-chip-success">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">check_circle</span> Đã duyệt
+                                    </span>
+                                }
+                                else if (m.TrangThai == "ChoDuyet")
+                                {
+                                    <span class="md-chip md-chip-warning">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">schedule</span> Chờ duyệt
+                                    </span>
+                                }
+                                else if (m.TrangThai == "TuChoi")
+                                {
+                                    <span class="md-chip md-chip-danger">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">cancel</span> Từ chối
+                                    </span>
+                                    @if (gopYMap.ContainsKey(m.Id))
+                                    {
+                                        <div class="mt-1 p-1 px-2 rounded bg-danger bg-opacity-10 text-danger" style="font-size: 11px;">
+                                            <strong>Lý do:</strong> @gopYMap[m.Id]
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="md-chip md-chip-neutral">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">edit_note</span> Bản nháp
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                @if (vaiTro == "GV" && (m.TrangThai == "Nhap" || m.TrangThai == "TuChoi"))
+                                {
+                                    <div class="d-flex flex-column gap-1">
+                                        <button type="button" class="md-btn md-btn-sm md-btn-outlined text-center" data-bs-toggle="modal" data-bs-target="#modalChiTietMT_@m.Id">
+                                            <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
+                                        </button>
+                                        <form method="post" asp-action="GuiDuyet">
+                                            <input type="hidden" name="id" value="@m.Id" />
+                                            <button class="md-btn md-btn-sm md-btn-primary w-100">
+                                                <span class="material-symbols-outlined" style="font-size: 14px;">send</span> Gửi duyệt
+                                            </button>
+                                        </form>
+                                    </div>
+                                }
+                                else if (vaiTro == "TBM" && m.TrangThai == "ChoDuyet")
+                                {
+                                    <div class="d-flex flex-column gap-1">
+                                        <button type="button" class="md-btn md-btn-sm md-btn-primary w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietMT_@m.Id">
+                                            <span class="material-symbols-outlined" style="font-size: 14px;">rate_review</span> Thẩm định
+                                        </button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietMT_@m.Id">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
+                                    </button>
+                                }
+
+                                <!-- Modal Xem Chi tiết & Bảng Tiêu chí Thẩm định Ma trận -->
+                                <div class="modal fade" id="modalChiTietMT_@m.Id" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                                        <div class="modal-content shadow-lg border-0">
+                                            <div class="modal-header bg-light border-bottom py-3">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="material-symbols-outlined text-primary fs-4">grid_view</span>
+                                                    <div>
+                                                        <h6 class="modal-title fw-bold text-dark mb-0">Thẩm định & Chi tiết Ma trận: @m.TenMaTran</h6>
+                                                        <span class="small text-muted">Môn học: @m.MonHoc?.TenMonHoc (@m.MonHoc?.MaMonHoc)</span>
+                                                    </div>
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="badge bg-primary">Hình thức: @m.HinhThucThi</span>
+                                                    <span class="badge bg-secondary">Thời gian: @m.ThoiGianLamBai phút</span>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                            </div>
+                                            <div class="modal-body p-4">
+                                                <div class="row g-4">
+                                                    <!-- CỘT TRÁI: CHI TIẾT BẢNG PHÂN BỔ MA TRẬN -->
+                                                    <div class="col-lg-7 text-start">
+                                                        <div class="h-100 p-3 rounded-3 bg-light border">
+                                                            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                                                                <span class="small text-muted">
+                                                                    <span class="material-symbols-outlined align-middle fs-6">person</span> 
+                                                                    Người lập: <strong>@(m.NguoiTao?.HoTen ?? "Giảng viên")</strong> (@(m.NguoiTao?.MaNhanVien ?? "GV"))
+                                                                </span>
+                                                                <span class="small text-muted">
+                                                                    <span class="material-symbols-outlined align-middle fs-6">calendar_today</span> 
+                                                                    @m.NgayTao.ToString("dd/MM/yyyy HH:mm")
+                                                                </span>
+                                                            </div>
+
+                                                            <!-- Thống kê tổng quan -->
+                                                            <div class="row g-2 mb-3">
+                                                                <div class="col-sm-4">
+                                                                    <div class="p-2 bg-white rounded border text-center">
+                                                                        <div class="text-muted small">Tổng số câu</div>
+                                                                        <strong class="fs-5 text-dark">@m.TongSoCau câu</strong>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="col-sm-4">
+                                                                    <div class="p-2 bg-white rounded border text-center">
+                                                                        <div class="text-muted small">Trắc nghiệm / Tự luận</div>
+                                                                        <strong class="fs-6 text-primary">@m.TongDiemTracNghiem đ / @m.TongDiemTuLuan đ</strong>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="col-sm-4">
+                                                                    <div class="p-2 bg-white rounded border text-center">
+                                                                        <div class="text-muted small">Tổng thang điểm</div>
+                                                                        <strong class="fs-5 text-success">@m.TongDiem đ</strong>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+
+                                                            <label class="fw-bold text-secondary small text-uppercase mb-2">Bảng phân bổ chi tiết theo từng Chương:</label>
+                                                            <div class="table-responsive bg-white rounded border mb-3">
+                                                                <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 13px;">
+                                                                    <thead class="table-light">
+                                                                        <tr>
+                                                                            <th>Chương học phần</th>
+                                                                            <th style="width: 100px;">Hình thức</th>
+                                                                            <th style="width: 80px;">Mức độ</th>
+                                                                            <th style="width: 75px;" class="text-center">Số câu</th>
+                                                                            <th style="width: 85px;" class="text-end">Điểm/câu</th>
+                                                                            <th style="width: 90px;" class="text-end">Tổng điểm</th>
+                                                                        </tr>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                        @foreach (var ct in m.ChiTietMaTrans)
+                                                                        {
+                                                                            decimal thanhTien = ct.SoLuongCau * ct.DiemMoiCau;
+                                                                            <tr>
+                                                                                <td>@(ct.Chuong?.TenChuong ?? $"Chương {ct.ChuongId}")</td>
+                                                                                <td>
+                                                                                    <span class="badge @(ct.LoaiCauHoi == "TracNghiem" ? "bg-primary" : "bg-success")">
+                                                                                        @(ct.LoaiCauHoi == "TracNghiem" ? "Trắc nghiệm" : "Tự luận")
+                                                                                    </span>
+                                                                                </td>
+                                                                                <td>
+                                                                                    <span class="badge @(ct.MucDo == "De" ? "bg-success bg-opacity-75" : ct.MucDo == "TB" ? "bg-warning text-dark" : "bg-danger bg-opacity-75")">
+                                                                                        @(ct.MucDo == "De" ? "Dễ" : ct.MucDo == "TB" ? "TB" : "Khó")
+                                                                                    </span>
+                                                                                </td>
+                                                                                <td class="text-center fw-bold">@ct.SoLuongCau</td>
+                                                                                <td class="text-end text-muted">@ct.DiemMoiCau.ToString("0.##") đ</td>
+                                                                                <td class="text-end fw-bold text-dark">@thanhTien.ToString("0.##") đ</td>
+                                                                            </tr>
+                                                                        }
+                                                                    </tbody>
+                                                                    <tfoot class="table-light fw-bold">
+                                                                        <tr>
+                                                                            <td colspan="3" class="text-end">Tổng cộng:</td>
+                                                                            <td class="text-center text-primary">@m.TongSoCau</td>
+                                                                            <td></td>
+                                                                            <td class="text-end text-success">@m.TongDiem.ToString("0.##") đ</td>
+                                                                        </tr>
+                                                                    </tfoot>
+                                                                </table>
+                                                            </div>
+
+                                                            <!-- Phân bố theo Mức độ nhận thức -->
+                                                            <label class="fw-bold text-secondary small text-uppercase mb-2">Tỷ lệ phân hóa nhận thức:</label>
+                                                            <div class="row g-2 text-center small">
+                                                                @{
+                                                                    int soCauDe = m.ChiTietMaTrans.Where(c => c.MucDo == "De").Sum(c => c.SoLuongCau);
+                                                                    decimal diemDe = m.ChiTietMaTrans.Where(c => c.MucDo == "De").Sum(c => c.SoLuongCau * c.DiemMoiCau);
+                                                                    int soCauTB = m.ChiTietMaTrans.Where(c => c.MucDo == "TB").Sum(c => c.SoLuongCau);
+                                                                    decimal diemTB = m.ChiTietMaTrans.Where(c => c.MucDo == "TB").Sum(c => c.SoLuongCau * c.DiemMoiCau);
+                                                                    int soCauKho = m.ChiTietMaTrans.Where(c => c.MucDo == "Kho").Sum(c => c.SoLuongCau);
+                                                                    decimal diemKho = m.ChiTietMaTrans.Where(c => c.MucDo == "Kho").Sum(c => c.SoLuongCau * c.DiemMoiCau);
+                                                                }
+                                                                <div class="col-4">
+                                                                    <div class="p-2 rounded bg-success bg-opacity-10 border border-success border-opacity-25">
+                                                                        <strong class="text-success d-block">Dễ (Nhận biết)</strong>
+                                                                        <span>@soCauDe câu (@diemDe.ToString("0.##") đ)</span>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="col-4">
+                                                                    <div class="p-2 rounded bg-warning bg-opacity-10 border border-warning border-opacity-25">
+                                                                        <strong class="text-warning text-dark d-block">Trung bình (Thông hiểu)</strong>
+                                                                        <span>@soCauTB câu (@diemTB.ToString("0.##") đ)</span>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="col-4">
+                                                                    <div class="p-2 rounded bg-danger bg-opacity-10 border border-danger border-opacity-25">
+                                                                        <strong class="text-danger d-block">Khó (Vận dụng)</strong>
+                                                                        <span>@soCauKho câu (@diemKho.ToString("0.##") đ)</span>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- CỘT PHẢI: BẢNG TIÊU CHÍ THẨM ĐỊNH MA TRẬN & THAO TÁC -->
+                                                    <div class="col-lg-5 text-start">
+                                                        <div class="h-100 p-3 rounded-3 bg-white border d-flex flex-column shadow-sm">
+                                                            <h6 class="fw-bold text-primary mb-3 d-flex align-items-center gap-2">
+                                                                <span class="material-symbols-outlined fs-5">fact_check</span>
+                                                                Bảng Tiêu chuẩn Thẩm định Ma trận
+                                                            </h6>
+
+                                                            <div class="table-responsive mb-3">
+                                                                <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 13px;">
+                                                                    <thead class="table-light">
+                                                                        <tr>
+                                                                            <th style="width: 32px;" class="text-center">#</th>
+                                                                            <th>Tiêu chí đánh giá</th>
+                                                                            <th style="width: 70px;" class="text-center">Đạt</th>
+                                                                        </tr>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                        <tr>
+                                                                            <td class="text-center fw-bold">1</td>
+                                                                            <td>
+                                                                                <strong>Bao quát chuẩn đầu ra (CĐR)</strong>
+                                                                                <div class="text-muted" style="font-size: 11px;">Phân bổ đều khắp các chương trọng tâm, không bị thiên lệch</div>
+                                                                            </td>
+                                                                            <td class="text-center text-success"><span class="material-symbols-outlined fs-6">check_circle</span></td>
+                                                                        </tr>
+                                                                        <tr>
+                                                                            <td class="text-center fw-bold">2</td>
+                                                                            <td>
+                                                                                <strong>Cơ cấu phân hóa nhận thức</strong>
+                                                                                <div class="text-muted" style="font-size: 11px;">Tỉ lệ Dễ - TB - Khó phù hợp chuẩn đào tạo (khoảng 40-40-20)</div>
+                                                                            </td>
+                                                                            <td class="text-center text-success"><span class="material-symbols-outlined fs-6">check_circle</span></td>
+                                                                        </tr>
+                                                                        <tr>
+                                                                            <td class="text-center fw-bold">3</td>
+                                                                            <td>
+                                                                                <strong>Dung lượng & Thời lượng</strong>
+                                                                                <div class="text-muted" style="font-size: 11px;">Tổng số @m.TongSoCau câu phù hợp thời gian @m.ThoiGianLamBai phút, điểm tròn @m.TongDiem đ</div>
+                                                                            </td>
+                                                                            <td class="text-center text-success"><span class="material-symbols-outlined fs-6">check_circle</span></td>
+                                                                        </tr>
+                                                                        <tr>
+                                                                            <td class="text-center fw-bold">4</td>
+                                                                            <td>
+                                                                                <strong>Độ sẵn sàng của Ngân hàng</strong>
+                                                                                <div class="text-muted" style="font-size: 11px;">Ngân hàng câu hỏi của môn đã có đủ số lượng câu đã duyệt tương ứng</div>
+                                                                            </td>
+                                                                            <td class="text-center text-success"><span class="material-symbols-outlined fs-6">check_circle</span></td>
+                                                                        </tr>
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>
+
+                                                            @if (vaiTro == "TBM" && m.TrangThai == "ChoDuyet")
+                                                            {
+                                                                <div class="mt-auto border-top pt-3">
+                                                                    <form method="post" asp-action="ThamDinh" id="formThamDinhMT_@m.Id">
+                                                                        <input type="hidden" name="id" value="@m.Id" />
+                                                                        <input type="hidden" name="chapNhan" id="chapNhanMT_@m.Id" value="true" />
+                                                                        <label class="fw-bold small mb-1 text-dark">Ý kiến / Nhận xét thẩm định của TBM:</label>
+                                                                        <textarea name="ghiChu" id="ghiChuMT_@m.Id" class="md-textarea mb-3" rows="3" placeholder="Nhập nhận xét chuyên môn (Bắt buộc nếu Từ chối)..."></textarea>
+                                                                        <div class="d-flex gap-2">
+                                                                            <button type="button" onclick="xacNhanDuyetMT(@m.Id, true)" class="md-btn md-btn-success flex-fill">
+                                                                                <span class="material-symbols-outlined" style="font-size: 16px;">verified</span> Phê duyệt đạt
+                                                                            </button>
+                                                                            <button type="button" onclick="xacNhanDuyetMT(@m.Id, false)" class="md-btn md-btn-danger flex-fill">
+                                                                                <span class="material-symbols-outlined" style="font-size: 16px;">cancel</span> Từ chối duyệt
+                                                                            </button>
+                                                                        </div>
+                                                                    </form>
+                                                                </div>
+                                                            }
+                                                            else
+                                                            {
+                                                                <div class="mt-auto border-top pt-3">
+                                                                    <div class="d-flex justify-content-between align-items-center">
+                                                                        <span class="small text-muted">Trạng thái: <strong>@m.TrangThai</strong></span>
+                                                                        <button type="button" class="md-btn md-btn-outlined md-btn-sm" data-bs-dismiss="modal">Đóng</button>
+                                                                    </div>
+                                                                </div>
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- Hướng dẫn Quy chuẩn Thiết lập Ma trận Đề thi -->
+<div class="row g-4 mt-2">
+    <div class="col-md-4">
+        <div class="md-card h-100">
+            <div class="d-flex align-items-center gap-2 mb-2 text-primary fw-bold">
+                <span class="material-symbols-outlined">analytics</span>
+                1. Khung 4 Mức độ Nhận thức
+            </div>
+            <div class="small text-muted" style="line-height: 1.7;">
+                Cơ cấu đề thi nên phân bổ: <strong>Nhận biết (30 - 40%)</strong>, <strong>Thông hiểu (30%)</strong>, <strong>Vận dụng (20 - 30%)</strong> và <strong>Vận dụng cao (10%)</strong> để đảm bảo tính phân hóa học lực sinh viên.
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="md-card h-100">
+            <div class="d-flex align-items-center gap-2 mb-2 text-success fw-bold">
+                <span class="material-symbols-outlined">menu_book</span>
+                2. Phân rã theo Chương học phần
+            </div>
+            <div class="small text-muted" style="line-height: 1.7;">
+                Mỗi chương trong đề cương chi tiết cần có số lượng câu hỏi tương ứng với thời lượng số tiết giảng dạy thực tế, tránh tập trung quá nhiều vào một chương đơn lẻ.
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="md-card h-100">
+            <div class="d-flex align-items-center gap-2 mb-2 text-warning fw-bold">
+                <span class="material-symbols-outlined">verified_user</span>
+                3. Quy chế Phê duyệt & Trích xuất
+            </div>
+            <div class="small text-muted" style="line-height: 1.7;">
+                Chỉ những ma trận ở trạng thái <strong>Đã duyệt</strong> mới được chuyển sang phân hệ Khảo thí để thực hiện việc bốc thăm câu hỏi và sinh mã đề tự động.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function xacNhanDuyetMT(id, chapNhan) {
+        const txt = document.getElementById('ghiChuMT_' + id);
+        const hiddenChapNhan = document.getElementById('chapNhanMT_' + id);
+        const form = document.getElementById('formThamDinhMT_' + id);
+        hiddenChapNhan.value = chapNhan ? 'true' : 'false';
+        if (!chapNhan && (!txt.value || txt.value.trim() === '')) {
+            alert('Vui lòng nhập nhận xét / lý do từ chối để giảng viên có cơ sở chỉnh sửa lại ma trận.');
+            txt.focus();
+            return;
+        }
+        form.submit();
+    }
+</script>
+

@@ -1,0 +1,445 @@
+﻿@{
+    ViewData["Title"] = "Bảng điều khiển";
+    var vaiTro = Context.Session.GetString("VaiTro");
+    var hoTen = Context.Session.GetString("HoTen");
+    string vaiTroTen = vaiTro switch
+    {
+        "GV" => "Giảng viên",
+        "TBM" => "Trưởng bộ môn",
+        "CBKT" => "Cán bộ Khảo thí",
+        "Admin" => "Quản trị viên",
+        _ => "Khách"
+    };
+}
+
+<div class="mb-4">
+    <div class="md-card p-4 p-md-4" style="background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%); color: #ffffff; border: none; border-radius: 18px; box-shadow: 0 4px 20px rgba(26, 115, 232, 0.25);">
+        <!-- Hàng 1: Tiêu đề & Bản sắc Trường Đại học Lâm nghiệp -->
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 pb-3 mb-3 border-bottom border-white border-opacity-25">
+            <div class="d-flex align-items-center gap-3">
+                <img src="~/images/logo.svg" alt="VNUF Exam Logo" width="48" height="48" style="border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.25);" />
+                <div>
+                    <h3 class="mb-0 fw-bold text-white" style="letter-spacing: -0.3px;">Hệ thống Quản lý Ngân hàng Câu hỏi & Đề thi</h3>
+                    <div class="text-white text-opacity-80 small">Trường Đại học Lâm nghiệp (VNUF) • Phân hệ Khảo thí Chuẩn hóa</div>
+                </div>
+            </div>
+            <div class="text-white-50 small d-none d-md-block text-end">
+                Hệ sinh thái đề thi tự động & bảo mật niêm phong
+            </div>
+        </div>
+
+        <!-- Hàng 2: Thanh Chào đón trải rộng toàn màn hình: Chào buổi, Giảng viên [Tên] & Giờ giấc thời gian thực -->
+        <div class="p-3 px-4 rounded-4 d-flex flex-wrap align-items-center justify-content-between gap-3" style="background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.25);">
+            <!-- Bên trái: Lời chào buổi & Tên Giảng viên -->
+            <div class="d-flex align-items-center gap-3">
+                <div class="p-2 rounded-circle bg-white bg-opacity-20 d-flex align-items-center justify-content-center">
+                    <span id="chaoBuoiIcon" class="material-symbols-outlined text-warning" style="font-size: 32px;">wb_sunny</span>
+                </div>
+                <div>
+                    <div class="fs-4 fw-bold text-white mb-0" style="letter-spacing: -0.2px;">
+                        <span id="chaoBuoiText">Chào buổi sáng</span>, Giảng viên @(hoTen ?? "HuyMF")!
+                    </div>
+                    <div class="text-white text-opacity-80 small">
+                        Chúc bạn có một phiên làm việc hiệu quả và bảo mật trên hệ thống khảo thí.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bên phải: Vai trò công tác & Đồng hồ Giờ giấc thời gian thực trải rộng -->
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                @if (!string.IsNullOrEmpty(vaiTro))
+                {
+                    <div class="badge bg-white text-primary px-3 py-2 fw-bold shadow-sm d-flex align-items-center gap-1" style="border-radius: 20px; font-size: 13px;">
+                        <span class="material-symbols-outlined" style="font-size: 16px;">verified</span>
+                        @vaiTroTen
+                    </div>
+                }
+                <div class="p-2 px-3 rounded-pill text-white fw-bold d-flex align-items-center gap-2 shadow-sm" style="background: rgba(0, 0, 0, 0.25); font-size: 15px; border: 1px solid rgba(255, 255, 255, 0.2);">
+                    <span class="material-symbols-outlined text-warning" style="font-size: 20px;">schedule</span>
+                    <span id="dongHoThoiGianThuc" class="font-monospace">Đang tải thời gian...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(vaiTro))
+{
+    <!-- 4 Thẻ Thống kê Material Design -->
+    <div class="row g-4 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="md-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="md-stat-label">Câu hỏi Trắc nghiệm</div>
+                        <div class="md-stat-number text-primary">@ViewBag.TongCauTN</div>
+                    </div>
+                    <div class="md-stat-icon-wrapper primary">
+                        <span class="material-symbols-outlined">quiz</span>
+                    </div>
+                </div>
+                <div class="small text-muted mt-2">
+                    <span class="md-chip md-chip-info">Đa lựa chọn 4 phương án</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="md-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="md-stat-label">Câu hỏi Tự luận</div>
+                        <div class="md-stat-number" style="color: var(--md-sys-color-success);">@ViewBag.TongCauTL</div>
+                    </div>
+                    <div class="md-stat-icon-wrapper success">
+                        <span class="material-symbols-outlined">edit_note</span>
+                    </div>
+                </div>
+                <div class="small text-muted mt-2">
+                    <span class="md-chip md-chip-success">Kèm barem chấm điểm</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="md-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="md-stat-label">Ma trận Đề thi</div>
+                        <div class="md-stat-number" style="color: var(--md-sys-color-warning);">@ViewBag.TongMaTran</div>
+                    </div>
+                    <div class="md-stat-icon-wrapper warning">
+                        <span class="material-symbols-outlined">grid_view</span>
+                    </div>
+                </div>
+                <div class="small text-muted mt-2">
+                    <span class="md-chip md-chip-warning">Khung đề chuẩn hóa</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="md-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="md-stat-label">Bộ Đề thi Gốc</div>
+                        <div class="md-stat-number" style="color: #8430ce;">@ViewBag.TongDeThi</div>
+                    </div>
+                    <div class="md-stat-icon-wrapper purple">
+                        <span class="material-symbols-outlined">description</span>
+                    </div>
+                </div>
+                <div class="small text-muted mt-2">
+                    <span class="md-chip md-chip-neutral">Đã sinh mã đề trộn</span>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Lời nhắc hành động & Phân quyền -->
+@if (string.IsNullOrEmpty(vaiTro))
+{
+    <div class="md-card mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <span class="material-symbols-outlined text-primary" style="font-size: 36px;">info</span>
+            <div class="flex-grow-1">
+                <h5 class="fw-bold mb-1">Bạn chưa đăng nhập vào hệ thống</h5>
+                <p class="text-muted mb-0" style="font-size: 14.5px;">Vui lòng đăng nhập với vai trò tương ứng (Giảng viên, Trưởng bộ môn, Khảo thí, Quản trị viên) để sử dụng các chức năng quản lý và khảo thí.</p>
+            </div>
+            <a asp-controller="Account" asp-action="Login" class="md-btn md-btn-primary md-btn-lg">
+                <span class="material-symbols-outlined">login</span>
+                Đăng nhập ngay
+            </a>
+        </div>
+    </div>
+}
+else if (vaiTro == "TBM")
+{
+    @if ((ViewBag.ChoDuyetCauHoi > 0) || (ViewBag.ChoDuyetMaTran > 0))
+    {
+        <div class="md-alert md-alert-warning mb-4">
+            <span class="material-symbols-outlined" style="font-size: 28px; color: var(--md-sys-color-warning);">pending_actions</span>
+            <div class="flex-grow-1">
+                <div class="fw-bold fs-6 mb-1">Nhiệm vụ Thẩm định đang chờ xử lý</div>
+                <div>
+                    Hiện có <strong>@ViewBag.ChoDuyetCauHoi câu hỏi</strong> và <strong>@ViewBag.ChoDuyetMaTran ma trận đề</strong> cần Trưởng bộ môn phê duyệt.
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <a asp-controller="CauHoi" asp-action="Index" class="md-btn md-btn-sm md-btn-primary">Duyệt câu hỏi</a>
+                <a asp-controller="MaTran" asp-action="Index" class="md-btn md-btn-sm md-btn-outlined">Duyệt ma trận</a>
+            </div>
+        </div>
+    }
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="md-card h-100">
+                <div class="md-card-title mb-3">
+                    <span class="material-symbols-outlined text-primary">verified_user</span>
+                    Tác vụ Thẩm định Trưởng bộ môn
+                </div>
+                <div class="d-grid gap-2">
+                    <a asp-controller="CauHoi" asp-action="Index" class="md-btn md-btn-tonal text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">checklist</span>
+                        Thẩm định danh sách Câu hỏi bộ môn
+                    </a>
+                    <a asp-controller="MaTran" asp-action="Index" class="md-btn md-btn-tonal text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">grid_view</span>
+                        Phê duyệt Ma trận Đề thi
+                    </a>
+                    <a asp-controller="MaTran" asp-action="ThongKeTienDo" class="md-btn md-btn-outlined text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">monitoring</span>
+                        Thống kê Tiến độ biên soạn của Giảng viên
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="md-card h-100">
+                <div class="md-card-title mb-3">
+                    <span class="material-symbols-outlined text-warning">rule</span>
+                    Tiêu chuẩn Thẩm định Đề cương
+                </div>
+                <ul class="text-muted small ps-3 mb-0" style="line-height: 1.8;">
+                    <li>Kiểm tra tính chính xác về mặt khoa học, không sai sót lỗi ngữ pháp và kiến thức.</li>
+                    <li>Đảm bảo câu hỏi có tính phân hóa phù hợp với 4 cấp độ nhận thức.</li>
+                    <li>Kiểm duyệt tính cân đối của ma trận đề trước khi ký duyệt bàn giao cho Khảo thí.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+}
+else if (vaiTro == "GV")
+{
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="md-card h-100">
+                <div class="md-card-title mb-3">
+                    <span class="material-symbols-outlined text-primary">add_task</span>
+                    Lối tắt thao tác nhanh
+                </div>
+                <div class="d-grid gap-2">
+                    <a asp-controller="CauHoi" asp-action="TaoTracNghiem" class="md-btn md-btn-tonal text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">add_circle</span>
+                        Soạn câu hỏi Trắc nghiệm mới
+                    </a>
+                    <a asp-controller="CauHoi" asp-action="TaoTuLuan" class="md-btn md-btn-tonal text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">edit_note</span>
+                        Soạn câu hỏi Tự luận mới
+                    </a>
+                    <a asp-controller="CauHoi" asp-action="Import" class="md-btn md-btn-outlined text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">upload_file</span>
+                        Nhập hàng loạt từ file Excel / CSV
+                    </a>
+                    <a asp-controller="MaTran" asp-action="Create" class="md-btn md-btn-outlined text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">grid_view</span>
+                        Cấu hình Ma trận Đề thi mới
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="md-card h-100">
+                <div class="md-card-title mb-3">
+                    <span class="material-symbols-outlined text-primary">menu_book</span>
+                    Quy trình biên soạn & Thẩm định
+                </div>
+                <ol class="text-muted small ps-3 mb-0" style="line-height: 1.8;">
+                    <li>Giảng viên biên soạn câu hỏi theo chuẩn kiến thức và phân công môn học.</li>
+                    <li>Gửi câu hỏi lên hệ thống để Trưởng bộ môn tiến hành thẩm định.</li>
+                    <li>Sau khi câu hỏi được phê duyệt, câu hỏi sẽ được đưa vào ngân hàng đề thi chính thức.</li>
+                    <li>Lập ma trận đề thi để phòng Khảo thí trích xuất đề thi ngẫu nhiên tự động.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+}
+else if (vaiTro == "CBKT")
+{
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="md-card h-100">
+                <div class="md-card-title mb-3">
+                    <span class="material-symbols-outlined text-primary">task_alt</span>
+                    Nhiệm vụ Cán bộ Khảo thí
+                </div>
+                <div class="d-grid gap-2">
+                    <a asp-controller="DeThi" asp-action="TaoTuDong" class="md-btn md-btn-primary text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">auto_mode</span>
+                        Rút Đề thi tự động từ Ma trận đã duyệt
+                    </a>
+                    <a asp-controller="DeThi" asp-action="Index" class="md-btn md-btn-tonal text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">inventory_2</span>
+                        Quản lý Ngân hàng Đề thi & Bộ mã đề trộn
+                    </a>
+                    <a asp-controller="DeThi" asp-action="DotThi" class="md-btn md-btn-outlined text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">event_note</span>
+                        Quản lý Đợt thi & Đóng gói Túi đề niêm phong
+                    </a>
+                    <a asp-controller="DeThi" asp-action="BaoCaoKhaoThi" class="md-btn md-btn-outlined text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">assessment</span>
+                        Xuất Báo cáo Khảo thí & Phiếu soi đáp án
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="md-card h-100">
+                <div class="md-card-title mb-3">
+                    <span class="material-symbols-outlined text-success">security</span>
+                    Quy chuẩn Bảo mật Niêm phong Đề thi
+                </div>
+                <ul class="text-muted small ps-3 mb-0" style="line-height: 1.8;">
+                    <li>Mọi đề thi được rút ngẫu nhiên thông qua thuật toán bảo mật chống trùng lặp.</li>
+                    <li>Mã đề thi xáo trộn thứ tự câu hỏi và thứ tự phương án trả lời độc lập.</li>
+                    <li>Đề thi sau khi sinh được mã hóa lưu trữ và niêm phong theo quy chế thi ĐHLN.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+}
+else if (vaiTro == "Admin")
+{
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="md-card h-100">
+                <div class="md-card-title mb-3">
+                    <span class="material-symbols-outlined text-primary">admin_panel_settings</span>
+                    Trung tâm Quản trị Hệ thống
+                </div>
+                <div class="d-grid gap-2">
+                    <a asp-controller="Admin" asp-action="NguoiDung" class="md-btn md-btn-tonal text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">manage_accounts</span>
+                        Quản lý Người dùng & Phân bổ Quyền hạn
+                    </a>
+                    <a asp-controller="Admin" asp-action="DanhMuc" class="md-btn md-btn-tonal text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">menu_book</span>
+                        Khai báo Môn học, Chương & Phân công
+                    </a>
+                    <a asp-controller="Admin" asp-action="CauHinh" class="md-btn md-btn-outlined text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">tune</span>
+                        Cấu hình Tham số & Quy tắc Trộn đề
+                    </a>
+                    <a asp-controller="Admin" asp-action="NhatKySaoLuu" class="md-btn md-btn-outlined text-start justify-content-start py-2">
+                        <span class="material-symbols-outlined">history</span>
+                        Xem Nhật ký Thao tác & Quản lý Sao lưu
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="md-card h-100">
+                <div class="md-card-title mb-3">
+                    <span class="material-symbols-outlined text-warning">shield</span>
+                    Chính sách Vận hành An toàn
+                </div>
+                <ul class="text-muted small ps-3 mb-0" style="line-height: 1.8;">
+                    <li>Kiểm soát trạng thái tài khoản nhân sự (Hoạt động, Chờ duyệt, Khóa).</li>
+                    <li>Đảm bảo tính duy nhất của Mã môn học và định danh nhân viên.</li>
+                    <li>Thường xuyên sao lưu dữ liệu ngân hàng câu hỏi định kỳ.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Quy trình Quản lý Ngân hàng Đề thi Chuẩn hóa VNUF -->
+<div class="md-card mb-4">
+    <div class="md-card-header">
+        <div class="md-card-title">
+            <span class="material-symbols-outlined text-primary">schema</span>
+            Quy trình Quản lý Ngân hàng Câu hỏi & Đề thi Chuẩn hóa (VNUF Examination Workflow)
+        </div>
+    </div>
+    <div class="row g-4 text-center">
+        <div class="col-md-3">
+            <div class="p-3 rounded border bg-light h-100 d-flex flex-column align-items-center">
+                <div class="p-3 rounded-circle bg-primary bg-opacity-10 text-primary mb-3">
+                    <span class="material-symbols-outlined" style="font-size: 32px;">category</span>
+                </div>
+                <h6 class="fw-bold text-dark mb-1">Bước 1: Khai báo Danh mục</h6>
+                <p class="text-muted small mb-0">Quản trị viên cấu hình bộ môn, môn học, cây chương học phần và phân công giảng viên phụ trách.</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="p-3 rounded border bg-light h-100 d-flex flex-column align-items-center">
+                <div class="p-3 rounded-circle bg-success bg-opacity-10 text-success mb-3">
+                    <span class="material-symbols-outlined" style="font-size: 32px;">edit_document</span>
+                </div>
+                <h6 class="fw-bold text-dark mb-1">Bước 2: Soạn thảo Ngân hàng</h6>
+                <p class="text-muted small mb-0">Giảng viên biên soạn câu hỏi trắc nghiệm / tự luận kèm barem điểm và nhập hàng loạt từ Excel.</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="p-3 rounded border bg-light h-100 d-flex flex-column align-items-center">
+                <div class="p-3 rounded-circle bg-warning bg-opacity-10 text-warning mb-3">
+                    <span class="material-symbols-outlined" style="font-size: 32px;">fact_check</span>
+                </div>
+                <h6 class="fw-bold text-dark mb-1">Bước 3: Thẩm định & Ma trận</h6>
+                <p class="text-muted small mb-0">Trưởng bộ môn phê duyệt câu hỏi đạt chuẩn và xác nhận cấu trúc ma trận định lượng số câu.</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="p-3 rounded border bg-light h-100 d-flex flex-column align-items-center">
+                <div class="p-3 rounded-circle mb-3" style="background-color: #f3e8fd; color: #8430ce;">
+                    <span class="material-symbols-outlined" style="font-size: 32px;">lock</span>
+                </div>
+                <h6 class="fw-bold text-dark mb-1">Bước 4: Rút đề & Niêm phong</h6>
+                <p class="text-muted small mb-0">Khảo thí rút đề ngẫu nhiên, sinh mã xáo trộn, in sao đề thi và quản lý túi đề niêm phong.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function capNhatDongHoVaLoiChao() {
+            const now = new Date();
+            
+            // Giờ, phút, giây
+            const hours = now.getHours();
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            
+            // Thứ trong tuần
+            const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+            const dayName = days[now.getDay()];
+            const dateStr = String(now.getDate()).padStart(2, '0');
+            const monthStr = String(now.getMonth() + 1).padStart(2, '0');
+            const year = now.getFullYear();
+            
+            // Cập nhật giờ giấc thời gian thực
+            const clockEl = document.getElementById('dongHoThoiGianThuc');
+            if (clockEl) {
+                clockEl.innerText = `${dayName}, ${dateStr}/${monthStr}/${year} • ${String(hours).padStart(2, '0')}:${minutes}:${seconds}`;
+            }
+            
+            // Cập nhật Chào buổi & Icon tương ứng
+            const chaoEl = document.getElementById('chaoBuoiText');
+            const iconEl = document.getElementById('chaoBuoiIcon');
+            if (chaoEl) {
+                if (hours >= 5 && hours < 11) {
+                    chaoEl.innerText = "Chào buổi sáng";
+                    if (iconEl) iconEl.innerText = "wb_sunny";
+                } else if (hours >= 11 && hours < 13) {
+                    chaoEl.innerText = "Chào buổi trưa";
+                    if (iconEl) iconEl.innerText = "light_mode";
+                } else if (hours >= 13 && hours < 18) {
+                    chaoEl.innerText = "Chào buổi chiều";
+                    if (iconEl) iconEl.innerText = "partly_cloudy_day";
+                } else {
+                    chaoEl.innerText = "Chào buổi tối";
+                    if (iconEl) iconEl.innerText = "bedtime";
+                }
+            }
+        }
+
+        // Chạy ngay khi tải và cập nhật mỗi giây
+        document.addEventListener('DOMContentLoaded', function () {
+            capNhatDongHoVaLoiChao();
+            setInterval(capNhatDongHoVaLoiChao, 1000);
+        });
+    </script>
+}

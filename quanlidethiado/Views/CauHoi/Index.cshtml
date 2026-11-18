@@ -1,0 +1,973 @@
+﻿@using DTO
+@{
+    ViewData["Title"] = "Ngân hàng Câu hỏi";
+    var dsTracNghiem = ViewBag.DanhSachTracNghiem as List<CauHoiTracNghiem> ?? new List<CauHoiTracNghiem>();
+    var dsTuLuan = ViewBag.DanhSachTuLuan as List<CauHoiTuLuan> ?? new List<CauHoiTuLuan>();
+    var dsMonHoc = ViewBag.DanhSachMonHoc as List<MonHoc> ?? new List<MonHoc>();
+    var dsChuong = ViewBag.DanhSachChuong as List<Chuong> ?? new List<Chuong>();
+    string activeTab = ViewBag.ActiveTab ?? "TracNghiem";
+    string vaiTro = Context.Session.GetString("VaiTro") ?? "";
+    int userId = Context.Session.GetInt32("UserId") ?? 0;
+    var gopYMap = ViewBag.GopYMap as Dictionary<int, string> ?? new Dictionary<int, string>();
+}
+
+<!-- Page Header & Action Buttons -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1" style="color: #202124;">
+            @(vaiTro == "TBM" ? "Thẩm định Ngân hàng Câu hỏi" : vaiTro == "CBKT" ? "Ngân hàng Câu hỏi Đã duyệt" : "Ngân hàng Câu hỏi Chuyên môn")
+        </h4>
+        <div class="text-muted small">
+            Quản lý và biên soạn câu hỏi học phần theo quy định khảo thí
+        </div>
+    </div>
+    @if (vaiTro == "GV")
+    {
+        <div class="d-flex gap-2">
+            <a asp-action="TaoTracNghiem" class="md-btn md-btn-primary">
+                <span class="material-symbols-outlined">add_circle</span>
+                + Trắc nghiệm
+            </a>
+            <a asp-action="TaoTuLuan" class="md-btn md-btn-success">
+                <span class="material-symbols-outlined">edit_note</span>
+                + Tự luận
+            </a>
+            <a asp-action="Import" class="md-btn md-btn-outlined">
+                <span class="material-symbols-outlined">swap_horiz</span>
+                Nhập / Xuất
+            </a>
+        </div>
+    }
+</div>
+
+<!-- Bộ lọc Môn học & Chương Material -->
+<div class="md-card p-3 mb-4">
+    <form method="get" asp-action="Index" class="row g-2 align-items-center">
+        <input type="hidden" name="tab" value="@activeTab" />
+        <div class="col-md-5">
+            <label class="small text-muted mb-1 d-block">Môn học</label>
+            <select name="monHocId" class="md-select" onchange="this.form.submit()">
+                <option value="">-- Tất cả Môn học phụ trách --</option>
+                @foreach (var m in dsMonHoc)
+                {
+                    if (ViewBag.MonHocId != null && (int)ViewBag.MonHocId == m.Id)
+                    {
+                        <option value="@m.Id" selected>@m.TenMonHoc (@m.MaMonHoc)</option>
+                    }
+                    else
+                    {
+                        <option value="@m.Id">@m.TenMonHoc (@m.MaMonHoc)</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label class="small text-muted mb-1 d-block">Chương / Bài học</label>
+            <select name="chuongId" class="md-select">
+                <option value="">-- Tất cả Chương học phần --</option>
+                @foreach (var c in dsChuong)
+                {
+                    if (ViewBag.ChuongId != null && (int)ViewBag.ChuongId == c.Id)
+                    {
+                        <option value="@c.Id" selected>@c.TenChuong</option>
+                    }
+                    else
+                    {
+                        <option value="@c.Id">@c.TenChuong</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-2 mt-auto">
+            <label class="small text-muted mb-1 d-none d-md-block">&nbsp;</label>
+            <button type="submit" class="md-btn md-btn-tonal w-100 py-2">
+                <span class="material-symbols-outlined" style="font-size: 18px;">filter_alt</span>
+                Lọc dữ liệu
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Material Tabs -->
+<div class="md-tabs">
+    <a class="md-tab-link @(activeTab == "TracNghiem" ? "active" : "")"
+       asp-action="Index" asp-route-monHocId="@ViewBag.MonHocId" asp-route-chuongId="@ViewBag.ChuongId" asp-route-tab="TracNghiem">
+        <span class="material-symbols-outlined">quiz</span>
+        Câu hỏi Trắc nghiệm
+        <span class="md-chip @(activeTab == "TracNghiem" ? "md-chip-info" : "md-chip-neutral")">@dsTracNghiem.Count</span>
+    </a>
+    <a class="md-tab-link @(activeTab == "TuLuan" ? "active" : "")"
+       asp-action="Index" asp-route-monHocId="@ViewBag.MonHocId" asp-route-chuongId="@ViewBag.ChuongId" asp-route-tab="TuLuan">
+        <span class="material-symbols-outlined">edit_note</span>
+        Câu hỏi Tự luận
+        <span class="md-chip @(activeTab == "TuLuan" ? "md-chip-info" : "md-chip-neutral")">@dsTuLuan.Count</span>
+    </a>
+</div>
+
+<!-- Nội dung Tab Trắc nghiệm -->
+@if (activeTab == "TracNghiem")
+{
+    @if (!dsTracNghiem.Any())
+    {
+        <div class="md-card text-center py-5">
+            <span class="material-symbols-outlined text-muted" style="font-size: 48px;">inbox</span>
+            <p class="text-muted mt-2 mb-0">Chưa có câu hỏi trắc nghiệm nào phù hợp với bộ lọc hiện tại.</p>
+        </div>
+    }
+    else
+    {
+        <!-- Thanh thao tác hàng loạt cho Trắc nghiệm -->
+        @if (vaiTro == "GV" || vaiTro == "TBM")
+        {
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 p-2 px-3 rounded-3 bg-light border">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="small text-muted">
+                        <span class="material-symbols-outlined align-middle fs-6 text-primary">checklist</span>
+                        Đã chọn: <strong id="lblSelected_TracNghiem" class="text-primary">0</strong> câu hỏi
+                    </span>
+                </div>
+                <div class="d-flex gap-2">
+                    @if (vaiTro == "GV")
+                    {
+                        <form method="post" asp-action="GuiDuyetHangLoat" id="frmBulkGV_TracNghiem" class="d-inline">
+                            <input type="hidden" name="tab" value="TracNghiem" />
+                            <button type="button" onclick="submitBulk('frmBulkGV_TracNghiem', 'TracNghiem')" id="btnBulkGV_TracNghiem" class="md-btn md-btn-sm md-btn-primary" disabled>
+                                <span class="material-symbols-outlined" style="font-size: 16px;">send</span>
+                                Gửi duyệt các câu đã chọn
+                            </button>
+                        </form>
+                    }
+                    else if (vaiTro == "TBM")
+                    {
+                        <form method="post" asp-action="DuyetHangLoat" id="frmBulkTBM_TracNghiem" class="d-inline">
+                            <input type="hidden" name="tab" value="TracNghiem" />
+                            <button type="button" onclick="submitBulk('frmBulkTBM_TracNghiem', 'TracNghiem')" id="btnBulkTBM_TracNghiem" class="md-btn md-btn-sm md-btn-success" disabled>
+                                <span class="material-symbols-outlined" style="font-size: 16px;">verified</span>
+                                Phê duyệt các câu đã chọn
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="md-table-wrapper">
+            <div class="table-responsive">
+                <table class="md-table">
+                    <thead>
+                        <tr>
+                            @if (vaiTro == "GV" || vaiTro == "TBM")
+                            {
+                                <th style="width: 40px;" class="text-center">
+                                    <input class="form-check-input" type="checkbox" id="checkAll_TracNghiem" onchange="toggleCheckAll(this, 'TracNghiem')" title="Chọn tất cả" />
+                                </th>
+                            }
+                            <th style="width: 60px;">ID</th>
+                            <th style="width: 18%;">Chương học phần</th>
+                            <th style="width: 10%;">Mức độ</th>
+                            <th>Nội dung câu hỏi & Các phương án</th>
+                            <th style="width: 12%;">Trạng thái</th>
+                            <th style="width: 16%;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in dsTracNghiem)
+                        {
+                            <tr>
+                                @if (vaiTro == "GV" || vaiTro == "TBM")
+                                {
+                                    <td class="text-center" style="width: 40px;">
+                                        @if (vaiTro == "GV" && item.NguoiTaoId == userId && (item.TrangThai == "Nhap" || item.TrangThai == "TuChoi"))
+                                        {
+                                            <input type="checkbox" name="ids" value="@item.Id" form="frmBulkGV_TracNghiem" class="form-check-input chk-TracNghiem" onchange="updateSelectedCount('TracNghiem')" />
+                                        }
+                                        else if (vaiTro == "TBM" && item.TrangThai == "ChoDuyet")
+                                        {
+                                            <input type="checkbox" name="ids" value="@item.Id" form="frmBulkTBM_TracNghiem" class="form-check-input chk-TracNghiem" onchange="updateSelectedCount('TracNghiem')" />
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">&bull;</span>
+                                        }
+                                    </td>
+                                }
+                                <td class="fw-bold text-muted">#@item.Id</td>
+                                <td>
+                                    <div class="fw-bold small">@item.Chuong?.MonHoc?.TenMonHoc</div>
+                                    <div class="text-muted small">@item.Chuong?.TenChuong</div>
+                                </td>
+                                <td>
+                                    @if (item.MucDo == "De")
+                                    {
+                                        <span class="md-chip md-chip-success">Dễ (Nhận biết)</span>
+                                    }
+                                    else if (item.MucDo == "TB")
+                                    {
+                                        <span class="md-chip md-chip-warning">TB (Thông hiểu)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="md-chip md-chip-danger">Khó (Vận dụng)</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="fw-bold mb-2 text-dark">@item.NoiDung</div>
+                                    <div class="row g-1">
+                                        @foreach (var da in item.DapAnTracNghiems.OrderBy(d => d.ThuTuMacDinh))
+                                        {
+                                            char kyTu = (char)('A' + da.ThuTuMacDinh - 1);
+                                            <div class="col-sm-6">
+                                                <div class="p-1 px-2 rounded small @(da.LaDapAnDung ? "bg-success bg-opacity-10 text-success fw-bold border border-success border-opacity-25" : "text-muted")">
+                                                    @kyTu. @da.NoiDungDapAn @(da.LaDapAnDung ? " ✔" : "")
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                    @if (item.TrangThai == "TuChoi" && gopYMap.ContainsKey(item.Id))
+                                    {
+                                        <div class="mt-2 p-2 rounded bg-danger bg-opacity-10 text-danger small">
+                                            <strong>Góp ý từ chối:</strong> @gopYMap[item.Id]
+                                        </div>
+                                    }
+                                    @if (item.TrangThai == "YeuCauMoKhoa")
+                                    {
+                                        <div class="mt-2 p-2 rounded bg-warning bg-opacity-10 text-warning small">
+                                            <strong>Lý do xin mở khóa:</strong> @item.LyDoMoKhoa
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.TrangThai == "DaDuyet")
+                                    {
+                                        <span class="md-chip md-chip-success"><span class="material-symbols-outlined" style="font-size: 14px;">check_circle</span> Đã duyệt</span>
+                                    }
+                                    else if (item.TrangThai == "ChoDuyet")
+                                    {
+                                        <span class="md-chip md-chip-warning"><span class="material-symbols-outlined" style="font-size: 14px;">schedule</span> Chờ duyệt</span>
+                                    }
+                                    else if (item.TrangThai == "TuChoi")
+                                    {
+                                        <span class="md-chip md-chip-danger"><span class="material-symbols-outlined" style="font-size: 14px;">cancel</span> Cần sửa</span>
+                                    }
+                                    else if (item.TrangThai == "YeuCauMoKhoa")
+                                    {
+                                        <span class="md-chip md-chip-warning"><span class="material-symbols-outlined" style="font-size: 14px;">lock_open</span> Xin mở khóa</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="md-chip md-chip-neutral"><span class="material-symbols-outlined" style="font-size: 14px;">edit_note</span> Bản nháp</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (vaiTro == "GV" && item.NguoiTaoId == userId)
+                                    {
+                                        @if (item.TrangThai == "Nhap" || item.TrangThai == "TuChoi")
+                                        {
+                                            <div class="d-flex flex-column gap-1">
+                                                <button type="button" class="md-btn md-btn-sm md-btn-outlined text-center" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
+                                                    <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
+                                                </button>
+                                                <a asp-action="Sua" asp-route-id="@item.Id" class="md-btn md-btn-sm md-btn-tonal text-center">
+                                                    <span class="material-symbols-outlined" style="font-size: 14px;">edit</span> Sửa
+                                                </a>
+                                                <form method="post" asp-action="GuiDuyet">
+                                                    <input type="hidden" name="id" value="@item.Id" />
+                                                    <input type="hidden" name="tab" value="TracNghiem" />
+                                                    <button type="submit" class="md-btn md-btn-sm md-btn-primary w-100">
+                                                        <span class="material-symbols-outlined" style="font-size: 14px;">send</span> Gửi duyệt
+                                                    </button>
+                                                </form>
+                                                <form method="post" asp-action="Xoa" onsubmit="return confirm('Bạn có chắc muốn xóa câu hỏi này?');">
+                                                    <input type="hidden" name="id" value="@item.Id" />
+                                                    <input type="hidden" name="tab" value="TracNghiem" />
+                                                    <button type="submit" class="md-btn md-btn-sm md-btn-outlined text-danger w-100">
+                                                        <span class="material-symbols-outlined" style="font-size: 14px;">delete</span> Xóa
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        }
+                                        else if (item.TrangThai == "DaDuyet")
+                                        {
+                                            <div class="d-flex flex-column gap-1">
+                                                <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
+                                                    <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
+                                                </button>
+                                                <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100 text-warning" data-bs-toggle="modal" data-bs-target="#modalMoKhoa@(item.Id)">
+                                                    <span class="material-symbols-outlined" style="font-size: 14px;">lock_reset</span> Xin mở khóa
+                                                </button>
+                                            </div>
+                                            <!-- Modal xin mở khóa -->
+                                            <div class="modal fade" id="modalMoKhoa@(item.Id)" tabindex="-1">
+                                                <div class="modal-dialog">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header">
+                                                            <h5 class="modal-title fs-6 fw-bold">Yêu cầu mở khóa câu hỏi #@item.Id</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                        </div>
+                                                        <form method="post" asp-action="YeuCauMoKhoa">
+                                                            <div class="modal-body">
+                                                                <input type="hidden" name="id" value="@item.Id" />
+                                                                <input type="hidden" name="tab" value="TracNghiem" />
+                                                                <label class="md-label">Lý do xin mở khóa chỉnh sửa</label>
+                                                                <textarea name="lyDo" class="md-textarea" rows="3" required placeholder="Nhập lý do cần sửa nội dung/đáp án..."></textarea>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="md-btn md-btn-outlined" data-bs-dismiss="modal">Đóng</button>
+                                                                <button type="submit" class="md-btn md-btn-primary">Gửi yêu cầu</button>
+                                                            </div>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="d-flex flex-column gap-1">
+                                                <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
+                                                    <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
+                                                </button>
+                                                <span class="text-muted small text-center">Đang chờ duyệt</span>
+                                            </div>
+                                        }
+                                    }
+                                    else if (vaiTro == "TBM")
+                                    {
+                                        @if (item.TrangThai == "ChoDuyet")
+                                        {
+                                            <div class="d-flex flex-column gap-1">
+                                                <button type="button" class="md-btn md-btn-sm md-btn-primary w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
+                                                    <span class="material-symbols-outlined" style="font-size: 14px;">rate_review</span> Thẩm định
+                                                </button>
+                                            </div>
+                                        }
+                                        else if (item.TrangThai == "YeuCauMoKhoa")
+                                        {
+                                            <div class="d-flex flex-column gap-1">
+                                                <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100 mb-1" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
+                                                    <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
+                                                </button>
+                                                <div class="d-flex gap-1">
+                                                    <form method="post" asp-action="XuLyMoKhoa" class="flex-fill">
+                                                        <input type="hidden" name="id" value="@item.Id" />
+                                                        <input type="hidden" name="dongY" value="true" />
+                                                        <input type="hidden" name="tab" value="TracNghiem" />
+                                                        <button type="submit" class="md-btn md-btn-sm md-btn-success w-100">Cho mở</button>
+                                                    </form>
+                                                    <form method="post" asp-action="XuLyMoKhoa" class="flex-fill">
+                                                        <input type="hidden" name="id" value="@item.Id" />
+                                                        <input type="hidden" name="dongY" value="false" />
+                                                        <input type="hidden" name="tab" value="TracNghiem" />
+                                                        <button type="submit" class="md-btn md-btn-sm md-btn-danger w-100">Từ chối</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
+                                                <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
+                                            </button>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
+                                            <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
+                                        </button>
+                                    }
+
+                                    <!-- Modal Xem Chi tiết & Bảng Tiêu chí Thẩm định Câu hỏi Trắc nghiệm -->
+                                    <div class="modal fade" id="modalChiTietCH_@item.Id" tabindex="-1" aria-hidden="true">
+                                        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                                            <div class="modal-content shadow-lg border-0">
+                                                <div class="modal-header bg-light border-bottom py-3">
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <span class="material-symbols-outlined text-primary fs-4">quiz</span>
+                                                        <div>
+                                                            <h6 class="modal-title fw-bold text-dark mb-0">Thẩm định & Chi tiết Câu hỏi Trắc nghiệm #@item.Id</h6>
+                                                            <span class="small text-muted">@item.Chuong?.MonHoc?.TenMonHoc &bull; @item.Chuong?.TenChuong</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <span class="badge @(item.MucDo == "De" ? "bg-success" : item.MucDo == "TB" ? "bg-warning text-dark" : "bg-danger")">
+                                                            @(item.MucDo == "De" ? "Mức độ: Dễ" : item.MucDo == "TB" ? "Mức độ: Trung bình" : "Mức độ: Khó")
+                                                        </span>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-body p-4">
+                                                    <div class="row g-4">
+                                                        <!-- CỘT TRÁI: NỘI DUNG CHI TIẾT CÂU HỎI -->
+                                                        <div class="col-lg-7 text-start">
+                                                            <div class="h-100 p-3 rounded-3 bg-light border">
+                                                                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                                                                    <span class="small text-muted">
+                                                                        <span class="material-symbols-outlined align-middle fs-6">person</span> 
+                                                                        Người soạn: <strong>@(item.NguoiTao?.HoTen ?? "Giảng viên")</strong> (@(item.NguoiTao?.MaNhanVien ?? "GV"))
+                                                                    </span>
+                                                                    <span class="small text-muted">
+                                                                        <span class="material-symbols-outlined align-middle fs-6">calendar_today</span> 
+                                                                        @item.NgayTao.ToString("dd/MM/yyyy HH:mm")
+                                                                    </span>
+                                                                </div>
+
+                                                                <label class="fw-bold text-secondary small text-uppercase mb-2">Nội dung câu hỏi:</label>
+                                                                <div class="p-3 bg-white rounded-3 border mb-3 fs-6 fw-semibold text-dark shadow-sm" style="white-space: pre-wrap; line-height: 1.6;">@item.NoiDung</div>
+
+                                                                @if (!string.IsNullOrEmpty(item.HinhAnh))
+                                                                {
+                                                                    <div class="mb-3 text-center">
+                                                                        <img src="@item.HinhAnh" class="img-fluid rounded border shadow-sm" style="max-height: 220px;" alt="Hình ảnh câu hỏi" />
+                                                                    </div>
+                                                                }
+
+                                                                <label class="fw-bold text-secondary small text-uppercase mb-2">Các phương án lựa chọn:</label>
+                                                                <div class="d-flex flex-column gap-2">
+                                                                    @foreach (var da in item.DapAnTracNghiems.OrderBy(d => d.ThuTuMacDinh))
+                                                                    {
+                                                                        char kyTu = (char)('A' + da.ThuTuMacDinh - 1);
+                                                                        if (da.LaDapAnDung)
+                                                                        {
+                                                                            <div class="p-2 px-3 rounded-3 bg-success bg-opacity-10 border border-success d-flex align-items-center justify-content-between text-success">
+                                                                                <div>
+                                                                                    <strong>@kyTu.</strong> @da.NoiDungDapAn
+                                                                                </div>
+                                                                                <span class="badge bg-success d-flex align-items-center gap-1">
+                                                                                    <span class="material-symbols-outlined fs-6">check</span> Đáp án đúng
+                                                                                </span>
+                                                                            </div>
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            <div class="p-2 px-3 rounded-3 bg-white border d-flex align-items-center text-dark">
+                                                                                <strong>@kyTu.</strong> <span class="ms-1">@da.NoiDungDapAn</span>
+                                                                            </div>
+                                                                        }
+                                                                    }
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- CỘT PHẢI: BẢNG TIÊU CHÍ THẨM ĐỊNH & THAO TÁC -->
+                                                        <div class="col-lg-5 text-start">
+                                                            <div class="h-100 p-3 rounded-3 bg-white border d-flex flex-column shadow-sm">
+                                                                <h6 class="fw-bold text-primary mb-3 d-flex align-items-center gap-2">
+                                                                    <span class="material-symbols-outlined fs-5">fact_check</span>
+                                                                    Bảng Tiêu chuẩn Thẩm định
+                                                                </h6>
+
+                                                                <div class="table-responsive mb-3">
+                                                                    <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 13px;">
+                                                                        <thead class="table-light">
+                                                                            <tr>
+                                                                                <th style="width: 32px;" class="text-center">#</th>
+                                                                                <th>Tiêu chí đánh giá</th>
+                                                                                <th style="width: 70px;" class="text-center">Đạt</th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody>
+                                                                            <tr>
+                                                                                <td class="text-center fw-bold">1</td>
+                                                                                <td>
+                                                                                    <strong>Chuẩn kiến thức & CĐR</strong>
+                                                                                    <div class="text-muted" style="font-size: 11px;">Bám sát đề cương, không sai sót khoa học</div>
+                                                                                </td>
+                                                                                <td class="text-center text-success"><span class="material-symbols-outlined fs-6">check_circle</span></td>
+                                                                            </tr>
+                                                                            <tr>
+                                                                                <td class="text-center fw-bold">2</td>
+                                                                                <td>
+                                                                                    <strong>Sư phạm & Ngữ nghĩa</strong>
+                                                                                    <div class="text-muted" style="font-size: 11px;">Rõ ràng, không đa nghĩa, không gài bẫy</div>
+                                                                                </td>
+                                                                                <td class="text-center text-success"><span class="material-symbols-outlined fs-6">check_circle</span></td>
+                                                                            </tr>
+                                                                            <tr>
+                                                                                <td class="text-center fw-bold">3</td>
+                                                                                <td>
+                                                                                    <strong>Phương án nhiễu & Đáp án</strong>
+                                                                                    <div class="text-muted" style="font-size: 11px;">Duy nhất 1 đáp án đúng, phương án nhiễu logic</div>
+                                                                                </td>
+                                                                                <td class="text-center text-success"><span class="material-symbols-outlined fs-6">check_circle</span></td>
+                                                                            </tr>
+                                                                            <tr>
+                                                                                <td class="text-center fw-bold">4</td>
+                                                                                <td>
+                                                                                    <strong>Đúng mức độ nhận thức</strong>
+                                                                                    <div class="text-muted" style="font-size: 11px;">Tương xứng mức <strong>@(item.MucDo == "De" ? "Dễ" : item.MucDo == "TB" ? "Trung bình" : "Khó")</strong></div>
+                                                                                </td>
+                                                                                <td class="text-center text-success"><span class="material-symbols-outlined fs-6">check_circle</span></td>
+                                                                            </tr>
+                                                                        </tbody>
+                                                                    </table>
+                                                                </div>
+
+                                                                @if (vaiTro == "TBM" && item.TrangThai == "ChoDuyet")
+                                                                {
+                                                                    <div class="mt-auto border-top pt-3">
+                                                                        <form method="post" asp-action="ThamDinh" id="formThamDinhCH_@item.Id">
+                                                                            <input type="hidden" name="id" value="@item.Id" />
+                                                                            <input type="hidden" name="tab" value="TracNghiem" />
+                                                                            <input type="hidden" name="chapNhan" id="chapNhanCH_@item.Id" value="true" />
+                                                                            <label class="fw-bold small mb-1 text-dark">Ý kiến / Nhận xét thẩm định của TBM:</label>
+                                                                            <textarea name="ghiChu" id="ghiChuCH_@item.Id" class="md-textarea mb-3" rows="3" placeholder="Nhập nhận xét chuyên môn (Bắt buộc nếu Từ chối)..."></textarea>
+                                                                            <div class="d-flex gap-2">
+                                                                                <button type="button" onclick="xacNhanDuyetCH(@item.Id, true)" class="md-btn md-btn-success flex-fill">
+                                                                                    <span class="material-symbols-outlined" style="font-size: 16px;">verified</span> Phê duyệt đạt
+                                                                                </button>
+                                                                                <button type="button" onclick="xacNhanDuyetCH(@item.Id, false)" class="md-btn md-btn-danger flex-fill">
+                                                                                    <span class="material-symbols-outlined" style="font-size: 16px;">cancel</span> Từ chối duyệt
+                                                                                </button>
+                                                                            </div>
+                                                                        </form>
+                                                                    </div>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <div class="mt-auto border-top pt-3">
+                                                                        <div class="d-flex justify-content-between align-items-center">
+                                                                            <span class="small text-muted">Trạng thái: <strong>@item.TrangThai</strong></span>
+                                                                            <button type="button" class="md-btn md-btn-outlined md-btn-sm" data-bs-dismiss="modal">Đóng</button>
+                                                                        </div>
+                                                                    </div>
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+else
+{
+    <!-- Nội dung Tab Tự Luận -->
+    @if (!dsTuLuan.Any())
+    {
+        <div class="md-card text-center py-5">
+            <span class="material-symbols-outlined text-muted" style="font-size: 48px;">inbox</span>
+            <p class="text-muted mt-2 mb-0">Chưa có câu hỏi tự luận nào phù hợp với bộ lọc hiện tại.</p>
+        </div>
+    }
+    else
+    {
+        <!-- Thanh thao tác hàng loạt cho Tự luận -->
+        @if (vaiTro == "GV" || vaiTro == "TBM")
+        {
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 p-2 px-3 rounded-3 bg-light border">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="small text-muted">
+                        <span class="material-symbols-outlined align-middle fs-6 text-primary">checklist</span>
+                        Đã chọn: <strong id="lblSelected_TuLuan" class="text-primary">0</strong> câu hỏi
+                    </span>
+                </div>
+                <div class="d-flex gap-2">
+                    @if (vaiTro == "GV")
+                    {
+                        <form method="post" asp-action="GuiDuyetHangLoat" id="frmBulkGV_TuLuan" class="d-inline">
+                            <input type="hidden" name="tab" value="TuLuan" />
+                            <button type="button" onclick="submitBulk('frmBulkGV_TuLuan', 'TuLuan')" id="btnBulkGV_TuLuan" class="md-btn md-btn-sm md-btn-primary" disabled>
+                                <span class="material-symbols-outlined" style="font-size: 16px;">send</span>
+                                Gửi duyệt các câu đã chọn
+                            </button>
+                        </form>
+                    }
+                    else if (vaiTro == "TBM")
+                    {
+                        <form method="post" asp-action="DuyetHangLoat" id="frmBulkTBM_TuLuan" class="d-inline">
+                            <input type="hidden" name="tab" value="TuLuan" />
+                            <button type="button" onclick="submitBulk('frmBulkTBM_TuLuan', 'TuLuan')" id="btnBulkTBM_TuLuan" class="md-btn md-btn-sm md-btn-success" disabled>
+                                <span class="material-symbols-outlined" style="font-size: 16px;">done_all</span>
+                                Phê duyệt các câu đã chọn
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="md-table-wrapper">
+            <div class="table-responsive">
+                <table class="md-table">
+                    <thead>
+                        <tr>
+                            @if (vaiTro == "GV" || vaiTro == "TBM")
+                            {
+                                <th style="width: 40px;" class="text-center">
+                                    <input class="form-check-input" type="checkbox" id="checkAll_TuLuan" onchange="toggleCheckAll(this, 'TuLuan')" title="Chọn tất cả" />
+                                </th>
+                            }
+                            <th style="width: 60px;">ID</th>
+                            <th style="width: 18%;">Chương học phần</th>
+                            <th style="width: 10%;">Mức độ</th>
+                            <th>Đề bài & Barem chấm điểm</th>
+                            <th style="width: 12%;">Trạng thái</th>
+                            <th style="width: 16%;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in dsTuLuan)
+                        {
+                            <tr>
+                                @if (vaiTro == "GV" || vaiTro == "TBM")
+                                {
+                                    <td class="text-center" style="width: 40px;">
+                                        @if (vaiTro == "GV" && item.NguoiTaoId == userId && (item.TrangThai == "Nhap" || item.TrangThai == "TuChoi"))
+                                        {
+                                            <input type="checkbox" name="ids" value="@item.Id" form="frmBulkGV_TuLuan" class="form-check-input chk-TuLuan" onchange="updateSelectedCount('TuLuan')" />
+                                        }
+                                        else if (vaiTro == "TBM" && item.TrangThai == "ChoDuyet")
+                                        {
+                                            <input type="checkbox" name="ids" value="@item.Id" form="frmBulkTBM_TuLuan" class="form-check-input chk-TuLuan" onchange="updateSelectedCount('TuLuan')" />
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">&bull;</span>
+                                        }
+                                    </td>
+                                }
+                                <td class="fw-bold text-muted">#@item.Id</td>
+                                <td>
+                                    <div class="fw-bold small">@item.Chuong?.MonHoc?.TenMonHoc</div>
+                                    <div class="text-muted small">@item.Chuong?.TenChuong</div>
+                                </td>
+                                <td>
+                                    @if (item.MucDo == "De")
+                                    {
+                                        <span class="md-chip md-chip-success">Dễ</span>
+                                    }
+                                    else if (item.MucDo == "TB")
+                                    {
+                                        <span class="md-chip md-chip-warning">Trung bình</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="md-chip md-chip-danger">Khó</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="fw-bold mb-2 text-dark">@item.NoiDung</div>
+                                    <div class="p-2 rounded bg-light border small">
+                                        <div class="mb-1">
+                                            <strong>Điểm chuẩn:</strong> <span class="badge bg-primary">@item.DapAnTuLuan?.DiemMacDinh điểm</span>
+                                            <span class="text-muted ms-2">(Khoảng @item.DapAnTuLuan?.SoDongGoiY dòng kẻ)</span>
+                                        </div>
+                                        <div class="mb-1">
+                                            <strong>Hướng dẫn chấm:</strong> @item.DapAnTuLuan?.HuongDanCham
+                                        </div>
+                                        @if (!string.IsNullOrEmpty(item.DapAnTuLuan?.ThangDiemChiTiet))
+                                        {
+                                            <div class="text-muted border-top pt-1 mt-1">
+                                                <strong>Chi tiết barem:</strong> @item.DapAnTuLuan.ThangDiemChiTiet
+                                            </div>
+                                        }
+                                    </div>
+                                    @if (item.TrangThai == "TuChoi" && gopYMap.ContainsKey(item.Id))
+                                    {
+                                        <div class="mt-2 p-2 rounded bg-danger bg-opacity-10 text-danger small">
+                                            <strong>Góp ý từ chối:</strong> @gopYMap[item.Id]
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.TrangThai == "DaDuyet")
+                                    {
+                                        <span class="md-chip md-chip-success"><span class="material-symbols-outlined" style="font-size: 14px;">check_circle</span> Đã duyệt</span>
+                                    }
+                                    else if (item.TrangThai == "ChoDuyet")
+                                    {
+                                        <span class="md-chip md-chip-warning"><span class="material-symbols-outlined" style="font-size: 14px;">schedule</span> Chờ duyệt</span>
+                                    }
+                                    else if (item.TrangThai == "TuChoi")
+                                    {
+                                        <span class="md-chip md-chip-danger"><span class="material-symbols-outlined" style="font-size: 14px;">cancel</span> Cần sửa</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="md-chip md-chip-neutral"><span class="material-symbols-outlined" style="font-size: 14px;">edit_note</span> Bản nháp</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (vaiTro == "GV" && item.NguoiTaoId == userId)
+                                    {
+                                        @if (item.TrangThai == "Nhap" || item.TrangThai == "TuChoi")
+                                        {
+                                            <div class="d-flex flex-column gap-1">
+                                                <button type="button" class="md-btn md-btn-sm md-btn-outlined text-center" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
+                                                    <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
+                                                </button>
+                                                <a asp-action="Sua" asp-route-id="@item.Id" class="md-btn md-btn-sm md-btn-tonal text-center">
+                                                    <span class="material-symbols-outlined" style="font-size: 14px;">edit</span> Sửa
+                                                </a>
+                                                <form method="post" asp-action="GuiDuyet">
+                                                    <input type="hidden" name="id" value="@item.Id" />
+                                                    <input type="hidden" name="tab" value="TuLuan" />
+                                                    <button type="submit" class="md-btn md-btn-sm md-btn-primary w-100">
+                                                        <span class="material-symbols-outlined" style="font-size: 14px;">send</span> Gửi duyệt
+                                                    </button>
+                                                </form>
+                                                <form method="post" asp-action="Xoa" onsubmit="return confirm('Bạn có chắc muốn xóa câu hỏi này?');">
+                                                    <input type="hidden" name="id" value="@item.Id" />
+                                                    <input type="hidden" name="tab" value="TuLuan" />
+                                                    <button type="submit" class="md-btn md-btn-sm md-btn-outlined text-danger w-100">
+                                                        <span class="material-symbols-outlined" style="font-size: 14px;">delete</span> Xóa
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="d-flex flex-column gap-1">
+                                                <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
+                                                    <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
+                                                </button>
+                                                <span class="text-muted small text-center">@(item.TrangThai == "DaDuyet" ? "Đã duyệt" : "Đang chờ duyệt")</span>
+                                            </div>
+                                        }
+                                    }
+                                    else if (vaiTro == "TBM")
+                                    {
+                                        @if (item.TrangThai == "ChoDuyet")
+                                        {
+                                            <div class="d-flex flex-column gap-1">
+                                                <button type="button" class="md-btn md-btn-sm md-btn-primary w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
+                                                    <span class="material-symbols-outlined" style="font-size: 14px;">rate_review</span> Thẩm định
+                                                </button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
+                                                <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
+                                            </button>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
+                                            <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
+                                        </button>
+                                    }
+
+                                    <!-- Modal Xem Chi tiết & Bảng Tiêu chí Thẩm định Câu hỏi Tự luận -->
+                                    <div class="modal fade" id="modalChiTietCH_@item.Id" tabindex="-1" aria-hidden="true">
+                                        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                                            <div class="modal-content shadow-lg border-0">
+                                                <div class="modal-header bg-light border-bottom py-3">
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <span class="material-symbols-outlined text-success fs-4">edit_document</span>
+                                                        <div>
+                                                            <h6 class="modal-title fw-bold text-dark mb-0">Thẩm định & Chi tiết Câu hỏi Tự luận #@item.Id</h6>
+                                                            <span class="small text-muted">@item.Chuong?.MonHoc?.TenMonHoc &bull; @item.Chuong?.TenChuong</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <span class="badge @(item.MucDo == "De" ? "bg-success" : item.MucDo == "TB" ? "bg-warning text-dark" : "bg-danger")">
+                                                            @(item.MucDo == "De" ? "Mức độ: Dễ" : item.MucDo == "TB" ? "Mức độ: Trung bình" : "Mức độ: Khó")
+                                                        </span>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-body p-4">
+                                                    <div class="row g-4">
+                                                        <!-- CỘT TRÁI: NỘI DUNG CHI TIẾT CÂU HỎI TỰ LUẬN -->
+                                                        <div class="col-lg-7 text-start">
+                                                            <div class="h-100 p-3 rounded-3 bg-light border">
+                                                                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                                                                    <span class="small text-muted">
+                                                                        <span class="material-symbols-outlined align-middle fs-6">person</span> 
+                                                                        Người soạn: <strong>@(item.NguoiTao?.HoTen ?? "Giảng viên")</strong> (@(item.NguoiTao?.MaNhanVien ?? "GV"))
+                                                                    </span>
+                                                                    <span class="small text-muted">
+                                                                        <span class="material-symbols-outlined align-middle fs-6">calendar_today</span> 
+                                                                        @item.NgayTao.ToString("dd/MM/yyyy HH:mm")
+                                                                    </span>
+                                                                </div>
+
+                                                                <label class="fw-bold text-secondary small text-uppercase mb-2">Đề bài câu hỏi tự luận:</label>
+                                                                <div class="p-3 bg-white rounded-3 border mb-3 fs-6 fw-semibold text-dark shadow-sm" style="white-space: pre-wrap; line-height: 1.6;">@item.NoiDung</div>
+
+                                                                @if (!string.IsNullOrEmpty(item.HinhAnh))
+                                                                {
+                                                                    <div class="mb-3 text-center">
+                                                                        <img src="@item.HinhAnh" class="img-fluid rounded border shadow-sm" style="max-height: 220px;" alt="Hình ảnh minh họa" />
+                                                                    </div>
+                                                                }
+
+                                                                <div class="row g-2 mb-3">
+                                                                    <div class="col-sm-6">
+                                                                        <div class="p-2 px-3 bg-white border rounded">
+                                                                            <span class="text-muted small d-block">Điểm chuẩn mặc định:</span>
+                                                                            <strong class="text-primary fs-6">@(item.DapAnTuLuan?.DiemMacDinh ?? 1) điểm</strong>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="col-sm-6">
+                                                                        <div class="p-2 px-3 bg-white border rounded">
+                                                                            <span class="text-muted small d-block">Dung lượng làm bài gợi ý:</span>
+                                                                            <strong class="text-dark fs-6">@(item.DapAnTuLuan?.SoDongGoiY ?? 10) dòng kẻ</strong>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+
+                                                                <label class="fw-bold text-secondary small text-uppercase mb-2">Hướng dẫn chấm & Đáp án gợi ý:</label>
+                                                                <div class="p-3 bg-white rounded-3 border mb-3 text-dark small" style="white-space: pre-wrap; line-height: 1.6;">@(item.DapAnTuLuan?.HuongDanCham ?? "Chưa có hướng dẫn chấm")</div>
+
+                                                                @if (!string.IsNullOrEmpty(item.DapAnTuLuan?.ThangDiemChiTiet))
+                                                                {
+                                                                    <label class="fw-bold text-secondary small text-uppercase mb-2">Thang điểm chi tiết (Barem):</label>
+                                                                    <div class="p-3 bg-white rounded-3 border text-dark small" style="white-space: pre-wrap; line-height: 1.6;">@item.DapAnTuLuan.ThangDiemChiTiet</div>
+                                                                }
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- CỘT PHẢI: BẢNG TIÊU CHÍ THẨM ĐỊNH TỰ LUẬN & THAO TÁC -->
+                                                        <div class="col-lg-5 text-start">
+                                                            <div class="h-100 p-3 rounded-3 bg-white border d-flex flex-column shadow-sm">
+                                                                <h6 class="fw-bold text-primary mb-3 d-flex align-items-center gap-2">
+                                                                    <span class="material-symbols-outlined fs-5">fact_check</span>
+                                                                    Bảng Tiêu chuẩn Thẩm định
+                                                                </h6>
+
+                                                                <div class="table-responsive mb-3">
+                                                                    <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 13px;">
+                                                                        <thead class="table-light">
+                                                                            <tr>
+                                                                                <th style="width: 32px;" class="text-center">#</th>
+                                                                                <th>Tiêu chí đánh giá</th>
+                                                                                <th style="width: 70px;" class="text-center">Đạt</th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody>
+                                                                            <tr>
+                                                                                <td class="text-center fw-bold">1</td>
+                                                                                <td>
+                                                                                    <strong>Chuẩn kiến thức & CĐR</strong>
+                                                                                    <div class="text-muted" style="font-size: 11px;">Bám sát đề cương, không sai sót khoa học</div>
+                                                                                </td>
+                                                                                <td class="text-center text-success"><span class="material-symbols-outlined fs-6">check_circle</span></td>
+                                                                            </tr>
+                                                                            <tr>
+                                                                                <td class="text-center fw-bold">2</td>
+                                                                                <td>
+                                                                                    <strong>Sư phạm & Yêu cầu đề</strong>
+                                                                                    <div class="text-muted" style="font-size: 11px;">Rõ câu hỏi, không mập mờ phạm vi trả lời</div>
+                                                                                </td>
+                                                                                <td class="text-center text-success"><span class="material-symbols-outlined fs-6">check_circle</span></td>
+                                                                            </tr>
+                                                                            <tr>
+                                                                                <td class="text-center fw-bold">3</td>
+                                                                                <td>
+                                                                                    <strong>Barem & Hướng dẫn chấm</strong>
+                                                                                    <div class="text-muted" style="font-size: 11px;">Barem điểm chi tiết, phân chia rõ từng ý</div>
+                                                                                </td>
+                                                                                <td class="text-center text-success"><span class="material-symbols-outlined fs-6">check_circle</span></td>
+                                                                            </tr>
+                                                                            <tr>
+                                                                                <td class="text-center fw-bold">4</td>
+                                                                                <td>
+                                                                                    <strong>Đúng mức độ nhận thức</strong>
+                                                                                    <div class="text-muted" style="font-size: 11px;">Tương xứng mức <strong>@(item.MucDo == "De" ? "Dễ" : item.MucDo == "TB" ? "Trung bình" : "Khó")</strong></div>
+                                                                                </td>
+                                                                                <td class="text-center text-success"><span class="material-symbols-outlined fs-6">check_circle</span></td>
+                                                                            </tr>
+                                                                        </tbody>
+                                                                    </table>
+                                                                </div>
+
+                                                                @if (vaiTro == "TBM" && item.TrangThai == "ChoDuyet")
+                                                                {
+                                                                    <div class="mt-auto border-top pt-3">
+                                                                        <form method="post" asp-action="ThamDinh" id="formThamDinhCH_@item.Id">
+                                                                            <input type="hidden" name="id" value="@item.Id" />
+                                                                            <input type="hidden" name="tab" value="TuLuan" />
+                                                                            <input type="hidden" name="chapNhan" id="chapNhanCH_@item.Id" value="true" />
+                                                                            <label class="fw-bold small mb-1 text-dark">Ý kiến / Nhận xét thẩm định của TBM:</label>
+                                                                            <textarea name="ghiChu" id="ghiChuCH_@item.Id" class="md-textarea mb-3" rows="3" placeholder="Nhập nhận xét chuyên môn (Bắt buộc nếu Từ chối)..."></textarea>
+                                                                            <div class="d-flex gap-2">
+                                                                                <button type="button" onclick="xacNhanDuyetCH(@item.Id, true)" class="md-btn md-btn-success flex-fill">
+                                                                                    <span class="material-symbols-outlined" style="font-size: 16px;">verified</span> Phê duyệt đạt
+                                                                                </button>
+                                                                                <button type="button" onclick="xacNhanDuyetCH(@item.Id, false)" class="md-btn md-btn-danger flex-fill">
+                                                                                    <span class="material-symbols-outlined" style="font-size: 16px;">cancel</span> Từ chối duyệt
+                                                                                </button>
+                                                                            </div>
+                                                                        </form>
+                                                                    </div>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <div class="mt-auto border-top pt-3">
+                                                                        <div class="d-flex justify-content-between align-items-center">
+                                                                            <span class="small text-muted">Trạng thái: <strong>@item.TrangThai</strong></span>
+                                                                            <button type="button" class="md-btn md-btn-outlined md-btn-sm" data-bs-dismiss="modal">Đóng</button>
+                                                                        </div>
+                                                                    </div>
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+
+<script>
+    function toggleCheckAll(master, tab) {
+        const checkboxes = document.querySelectorAll('.chk-' + tab);
+        checkboxes.forEach(cb => cb.checked = master.checked);
+        updateSelectedCount(tab);
+    }
+
+    function updateSelectedCount(tab) {
+        const checked = document.querySelectorAll('.chk-' + tab + ':checked');
+        const lbl = document.getElementById('lblSelected_' + tab);
+        if (lbl) lbl.textContent = checked.length;
+
+        const btnGV = document.getElementById('btnBulkGV_' + tab);
+        if (btnGV) btnGV.disabled = checked.length === 0;
+
+        const btnTBM = document.getElementById('btnBulkTBM_' + tab);
+        if (btnTBM) btnTBM.disabled = checked.length === 0;
+    }
+
+    function submitBulk(formId, tab) {
+        const checked = document.querySelectorAll('.chk-' + tab + ':checked');
+        if (checked.length === 0) {
+            alert('Vui lòng tích chọn ít nhất 1 câu hỏi để thực hiện thao tác hàng loạt.');
+            return;
+        }
+        const form = document.getElementById(formId);
+        form.submit();
+    }
+
+    function xacNhanDuyetCH(id, chapNhan) {
+        const txt = document.getElementById('ghiChuCH_' + id);
+        const hiddenChapNhan = document.getElementById('chapNhanCH_' + id);
+        const form = document.getElementById('formThamDinhCH_' + id);
+        hiddenChapNhan.value = chapNhan ? 'true' : 'false';
+        if (!chapNhan && (!txt.value || txt.value.trim() === '')) {
+            alert('Vui lòng nhập nhận xét / lý do từ chối để giảng viên có cơ sở chỉnh sửa lại câu hỏi.');
+            txt.focus();
+            return;
+        }
+        form.submit();
+    }
+</script>
+

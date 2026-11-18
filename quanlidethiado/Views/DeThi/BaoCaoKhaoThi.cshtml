@@ -1,0 +1,51 @@
+﻿@model List<DTO.BaoCaoKhaoThiDto>
+@{
+    ViewData["Title"] = "Báo cáo thống kê khảo thí";
+}
+
+<div class="mb-4">
+    <h4 class="fw-bold mb-1" style="color: #202124;">Thống kê Độ bao phủ Ngân hàng Đề & Khảo thí</h4>
+    <div class="text-muted small">Báo cáo tổng hợp số lượng câu hỏi đã duyệt, tần suất sử dụng và số lượng đề thi tổ chức theo từng môn học</div>
+</div>
+
+<div class="md-table-wrapper">
+    <div class="table-responsive">
+        <table class="md-table">
+            <thead>
+                <tr>
+                    <th>Môn học</th>
+                    <th>Tổng câu Đã duyệt</th>
+                    <th>Trắc nghiệm</th>
+                    <th>Tự luận</th>
+                    <th>Số câu đã đưa vào đề</th>
+                    <th>Số đề thi đã tổ chức</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="fw-bold text-primary">@item.TenMonHoc</td>
+                        <td>
+                            <span class="md-chip md-chip-success">@item.TongCauDaDuyet câu</span>
+                        </td>
+                        <td>@item.SoCauTracNghiem</td>
+                        <td>@item.SoCauTuLuan</td>
+                        <td>
+                            <strong>@item.SoCauDaSuDung</strong>
+                            @if (item.TongCauDaDuyet > 0)
+                            {
+                                decimal tyLe = Math.Round((decimal)item.SoCauDaSuDung / item.TongCauDaDuyet * 100, 1);
+                                <span class="text-muted small ms-1">(@tyLe%)</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="md-chip md-chip-info">@item.SoDeThiDaTao đề</span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+

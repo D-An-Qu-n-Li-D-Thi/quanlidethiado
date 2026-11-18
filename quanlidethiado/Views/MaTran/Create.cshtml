@@ -1,0 +1,148 @@
+﻿@using DTO
+@{
+    ViewData["Title"] = "Cấu hình Ma trận đề thi";
+    var dsMon = ViewBag.DanhSachMonHoc as List<MonHoc> ?? new List<MonHoc>();
+    var dsChuong = ViewBag.DanhSachChuong as List<Chuong> ?? new List<Chuong>();
+    int monHocId = ViewBag.MonHocId ?? (dsMon.FirstOrDefault()?.Id ?? 1);
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-11">
+        <div class="md-card">
+            <div class="md-card-header">
+                <div class="md-card-title">
+                    <span class="material-symbols-outlined text-primary">grid_view</span>
+                    Soạn thảo & Cấu hình Ma trận Đề thi
+                </div>
+                <a asp-action="Index" class="md-btn md-btn-sm md-btn-outlined">
+                    <span class="material-symbols-outlined" style="font-size: 16px;">arrow_back</span> Quay lại
+                </a>
+            </div>
+
+            <!-- Bước 1: Chọn môn học -->
+            <form method="get" asp-action="Create" class="mb-4 p-3 bg-light rounded border">
+                <label class="md-label fw-bold">Bước 1: Chọn Môn học để tải danh mục Chương</label>
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-6">
+                        <select name="monHocId" class="md-select" onchange="this.form.submit()">
+                            @foreach (var m in dsMon)
+                            {
+                                if (m.Id == monHocId)
+                                {
+                                    <option value="@m.Id" selected>@m.TenMonHoc (@m.MaMonHoc)</option>
+                                }
+                                else
+                                {
+                                    <option value="@m.Id">@m.TenMonHoc (@m.MaMonHoc)</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6 text-muted small">
+                        Hệ thống sẽ tải toàn bộ các chương học phần của môn này xuống bảng phân bổ bên dưới.
+                    </div>
+                </div>
+            </form>
+
+            <!-- Bước 2 & 3: Thông số chung & Bảng phân bổ -->
+            <form method="post" asp-action="Create">
+                <input type="hidden" name="monHocId" value="@monHocId" />
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="md-label fw-bold">Tên Ma trận đề thi</label>
+                        <input name="tenMaTran" class="md-input" required placeholder="VD: Ma trận Đề thi Kết thúc học phần HK1" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="md-label fw-bold">Thời gian làm bài (phút)</label>
+                        <input type="number" name="thoiGianLamBai" value="60" class="md-input" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="md-label fw-bold">Tổng thang điểm đề</label>
+                        <input type="number" step="0.5" name="tongDiem" value="10" class="md-input" required />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <h6 class="fw-bold text-dark mb-2">Bước 2: Phân bổ số lượng câu Trắc nghiệm & Tự luận theo từng Chương</h6>
+                    <div class="md-table-wrapper">
+                        <div class="table-responsive">
+                            <table class="md-table">
+                                <thead>
+                                    <tr>
+                                        <th>Chương học phần</th>
+                                        <th style="width: 150px;">Hình thức</th>
+                                        <th style="width: 120px;">Mức độ</th>
+                                        <th style="width: 160px;">Số lượng câu</th>
+                                        <th style="width: 160px;">Điểm mỗi câu</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{
+                                        int idx = 0;
+                                    }
+                                    @foreach (var c in dsChuong)
+                                    {
+                                        foreach (var loai in new[] { "TracNghiem", "TuLuan" })
+                                        {
+                                            foreach (var md in new[] { "De", "TB", "Kho" })
+                                            {
+                                                <tr>
+                                                    <td class="small">
+                                                        <strong>@c.TenChuong</strong>
+                                                        <input type="hidden" name="chiTiets[@idx].ChuongId" value="@c.Id" />
+                                                    </td>
+                                                    <td>
+                                                        @if (loai == "TracNghiem")
+                                                        {
+                                                            <span class="md-chip md-chip-info">Trắc nghiệm</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="md-chip md-chip-success">Tự luận</span>
+                                                        }
+                                                        <input type="hidden" name="chiTiets[@idx].LoaiCauHoi" value="@loai" />
+                                                    </td>
+                                                    <td>
+                                                        @if (md == "De")
+                                                        {
+                                                            <span class="badge bg-success bg-opacity-10 text-success">Dễ</span>
+                                                        }
+                                                        else if (md == "TB")
+                                                        {
+                                                            <span class="badge bg-warning bg-opacity-10 text-warning">Trung bình</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-danger bg-opacity-10 text-danger">Khó</span>
+                                                        }
+                                                        <input type="hidden" name="chiTiets[@idx].MucDo" value="@md" />
+                                                    </td>
+                                                    <td>
+                                                        <input type="number" min="0" name="chiTiets[@idx].SoLuongCau" value="0" class="md-input py-1" style="width: 90px;" />
+                                                    </td>
+                                                    <td>
+                                                        <input type="number" step="0.05" min="0" name="chiTiets[@idx].DiemMoiCau" value="@(loai == "TracNghiem" ? "0.25" : "2.00")" class="md-input py-1" style="width: 90px;" />
+                                                    </td>
+                                                </tr>
+                                                idx++;
+                                            }
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                    <a asp-action="Index" class="md-btn md-btn-outlined">Hủy bỏ</a>
+                    <button type="submit" class="md-btn md-btn-primary">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">save</span>
+                        Lưu và Tạo Ma trận Đề
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+

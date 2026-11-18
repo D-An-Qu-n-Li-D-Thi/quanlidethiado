@@ -1,0 +1,96 @@
+﻿@model DTO.NguoiDung
+@{
+    ViewData["Title"] = "Đăng ký tài khoản";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-7 col-lg-6">
+        <div class="md-card shadow-sm" style="border-radius: 16px;">
+            <div class="text-center mb-4">
+                <img src="~/images/logo.svg" alt="VNUF Exam Logo" width="68" height="68" class="mx-auto mb-2 d-block" style="border-radius: 16px;" />
+                <h4 class="fw-bold mb-1" style="color: #202124;">Đăng ký Tài khoản</h4>
+                <p class="text-muted small">Dành cho Giảng viên & Cán bộ Nhà trường</p>
+            </div>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="md-alert md-alert-danger mb-3">
+                    <span class="material-symbols-outlined" style="color: var(--md-sys-color-error); font-size: 20px;">error</span>
+                    <div class="small">@ViewBag.Error</div>
+                </div>
+            }
+
+            <form method="post" asp-action="Register">
+                <div class="md-form-group">
+                    <label class="md-label">Tên đăng nhập</label>
+                    <input asp-for="TenDangNhap" class="md-input" placeholder="Nhập tên tài khoản..." required />
+                </div>
+
+                <div class="mb-3 p-2 px-3 rounded bg-light border d-flex align-items-center gap-2 text-muted small">
+                    <span class="material-symbols-outlined text-primary" style="font-size: 18px;">badge</span>
+                    <span>Mã nhân viên sẽ được hệ thống <strong>tự động cấp phát</strong> (VD: GV01, GV02...) sau khi đăng ký thành công.</span>
+                </div>
+
+                <div class="md-form-group">
+                    <label class="md-label">Họ và tên đầy đủ</label>
+                    <input asp-for="HoTen" class="md-input" placeholder="Nguyễn Văn A" required />
+                </div>
+
+                <div class="md-form-group">
+                    <label class="md-label">Email công vụ</label>
+                    <input asp-for="Email" type="email" class="md-input" placeholder="gv@vnuf.edu.vn" required />
+                </div>
+
+                <div class="md-form-group">
+                    <label class="md-label">Khoa / Bộ môn công tác</label>
+                    @{
+                        var dsBoMonReg = ViewBag.DanhSachBoMon as List<DTO.KhoaBoMon> ?? new List<DTO.KhoaBoMon>();
+                    }
+                    @if (dsBoMonReg.Any())
+                    {
+                        <select asp-for="KhoaBoMonId" class="md-select">
+                            <option value="">-- Chọn Khoa / Bộ môn công tác --</option>
+                            @foreach (var bm in dsBoMonReg)
+                            {
+                                <option value="@bm.Id">@bm.TenBoMon (@bm.KhoaTrucThuoc)</option>
+                            }
+                        </select>
+                    }
+                    else
+                    {
+                        <select asp-for="BoMon" class="md-select">
+                            <option value="">-- Chọn Bộ môn công tác --</option>
+                            <option value="Bộ môn Hệ thống thông tin">Bộ môn Hệ thống thông tin (Khoa CNTT)</option>
+                            <option value="Bộ môn Khoa học máy tính">Bộ môn Khoa học máy tính (Khoa CNTT)</option>
+                            <option value="Bộ môn Mạng & An toàn thông tin">Bộ môn Mạng & An toàn thông tin (Khoa CNTT)</option>
+                            <option value="Bộ môn Quản lý tài nguyên rừng">Bộ môn Quản lý tài nguyên rừng (Khoa QLTNR&MT)</option>
+                            <option value="Bộ môn Lâm sinh">Bộ môn Lâm sinh (Khoa Lâm học)</option>
+                            <option value="Bộ môn Công nghệ chế biến lâm sản">Bộ môn Công nghệ chế biến lâm sản (Khoa CBLS)</option>
+                            <option value="Bộ môn Kinh tế & Quản lý">Bộ môn Kinh tế & Quản lý (Khoa KT&QTKD)</option>
+                            <option value="Bộ môn Cơ điện">Bộ môn Cơ điện (Khoa Cơ điện & Công trình)</option>
+                        </select>
+                    }
+                </div>
+
+                <div class="md-form-group">
+                    <label class="md-label">Mật khẩu khởi tạo</label>
+                    <input asp-for="MatKhauHash" type="password" class="md-input" placeholder="Tối thiểu 8 ký tự..." required />
+                    <div class="small text-muted mt-1 p-2 rounded bg-light border">
+                        <span class="material-symbols-outlined align-middle text-primary" style="font-size: 16px;">shield</span>
+                        <strong>Yêu cầu bảo mật cao:</strong> Tối thiểu 8 ký tự, gồm chữ in hoa (A-Z), chữ thường (a-z), chữ số (0-9) và ký tự đặc biệt (@@, #, $, %, !...).
+                    </div>
+                </div>
+
+                <button type="submit" class="md-btn md-btn-primary w-100 py-2 mt-2">
+                    <span class="material-symbols-outlined" style="font-size: 20px;">check</span>
+                    Gửi yêu cầu đăng ký
+                </button>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top text-muted small">
+                Đã có tài khoản? <a asp-action="Login" class="fw-bold text-primary">Đăng nhập ngay</a>
+            </div>
+        </div>
+    </div>
+</div>
+

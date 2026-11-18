@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 160" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradient for Icon -->
+    <linearGradient id="iconBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a73e8"/>
+      <stop offset="100%" stop-color="#0d47a1"/>
+    </linearGradient>
+
+    <!-- Leaf Green Gradient (Forestry VNUF) -->
+    <linearGradient id="iconLeaf" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34a853"/>
+      <stop offset="100%" stop-color="#0d652d"/>
+    </linearGradient>
+
+    <!-- Gold Gradient -->
+    <linearGradient id="iconGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbc04"/>
+      <stop offset="100%" stop-color="#f29900"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Left: Emblem Icon -->
+  <g transform="translate(16, 16)">
+    <!-- Base Squircle -->
+    <rect x="0" y="0" width="128" height="128" rx="32" fill="url(#iconBg)"/>
+
+    <!-- Open Book / Pages -->
+    <g transform="translate(64, 82)">
+      <!-- Left Page Green -->
+      <path d="M-3,8 C-16,1 -32,2 -44,10 C-44,-10 -30,-17 -3,-11 Z" fill="url(#iconLeaf)"/>
+      <!-- Right Page White -->
+      <path d="M3,8 C16,1 32,2 44,10 C44,-10 30,-17 3,-11 Z" fill="#ffffff"/>
+      <!-- Lines on right page -->
+      <line x1="10" y1="-6" x2="36" y2="-3" stroke="#1a73e8" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="10" y1="0" x2="33" y2="3" stroke="#1a73e8" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="10" y1="6" x2="28" y2="8" stroke="#1a73e8" stroke-width="1.8" stroke-linecap="round"/>
+      <!-- Book spine -->
+      <path d="M-3,-12 C-1,-14 1,-14 3,-12 L3,12 C1,10 -1,10 -3,12 Z" fill="url(#iconGold)"/>
+    </g>
+
+    <!-- Graduation Cap -->
+    <g transform="translate(64, 46)">
+      <polygon points="0,-18 46,-3 0,11 -46,-3" fill="#ffffff"/>
+      <polygon points="0,11 46,-3 0,3 -46,-3" fill="#dadce0"/>
+      <path d="M-24,3 L-24,13 C-24,22 24,22 24,13 L24,3 C16,8 -16,8 -24,3 Z" fill="#f1f3f4"/>
+      <ellipse cx="0" cy="-3" rx="3.5" ry="2.5" fill="url(#iconGold)"/>
+      <path d="M0,-3 C12,-3 24,3 28,12" fill="none" stroke="url(#iconGold)" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="28" cy="14" r="2.5" fill="#fbbc04"/>
+    </g>
+
+    <!-- Gold Star at bottom -->
+    <circle cx="64" cy="112" r="5" fill="url(#iconGold)"/>
+  </g>
+
+  <!-- Right: Typography -->
+  <g transform="translate(164, 44)">
+    <!-- Main Title -->
+    <text x="0" y="32" font-family="'Google Sans', 'Roboto', 'Segoe UI', sans-serif" font-size="34" font-weight="700" fill="#202124" letter-spacing="-0.5">
+      QUẢN LÝ ĐỀ THI
+    </text>
+
+    <!-- University Name & Subtitle -->
+    <text x="0" y="62" font-family="'Google Sans', 'Roboto', 'Segoe UI', sans-serif" font-size="16" font-weight="600" fill="#1a73e8" letter-spacing="0.2">
+      TRƯỜNG ĐẠI HỌC LÂM NGHIỆP
+    </text>
+
+    <!-- System Badge / Motto -->
+    <g transform="translate(0, 74)">
+      <rect x="0" y="0" width="220" height="22" rx="11" fill="#e8f0fe"/>
+      <text x="11" y="15" font-family="'Roboto', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#174ea6" letter-spacing="0.5">
+        HỆ THỐNG KHẢO THÍ CHUẨN HÓA
+      </text>
+    </g>
+  </g>
+</svg>

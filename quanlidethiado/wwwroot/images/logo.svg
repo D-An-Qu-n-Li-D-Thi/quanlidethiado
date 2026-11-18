@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a73e8"/>
+      <stop offset="50%" stop-color="#1557b0"/>
+      <stop offset="100%" stop-color="#0d47a1"/>
+    </linearGradient>
+
+    <!-- Leaf Green Gradient (Forestry VNUF) -->
+    <linearGradient id="leafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34a853"/>
+      <stop offset="100%" stop-color="#0d652d"/>
+    </linearGradient>
+
+    <!-- Golden Accent Gradient -->
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbc04"/>
+      <stop offset="100%" stop-color="#f29900"/>
+    </linearGradient>
+
+    <!-- Soft Glow Filter -->
+    <filter id="dropShadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0d47a1" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Base Rounded Squircle -->
+  <rect x="32" y="32" width="448" height="448" rx="112" fill="url(#bgGrad)" filter="url(#dropShadow)"/>
+
+  <!-- Subtle Inner Tech Ring / Security Shield Arc -->
+  <circle cx="256" cy="256" r="186" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="6" stroke-dasharray="16 12"/>
+
+  <!-- Open Book & Forest Wings (Trang sách tri thức & Cánh mầm Lâm nghiệp) -->
+  <g transform="translate(256, 310)">
+    <!-- Trang sách trái - Màu xanh lá Lâm nghiệp VNUF -->
+    <path d="M-10,30 C-60,5 -120,8 -160,35 C-160,-35 -110,-60 -10,-40 Z" fill="url(#leafGrad)" opacity="0.95"/>
+    <!-- Điểm nhấn chiếc lá mầm tượng trưng ĐH Lâm nghiệp -->
+    <path d="M-85,-10 C-115,-35 -145,-15 -140,15 C-120,10 -100,-2 -85,-10 Z" fill="#ffffff" opacity="0.3"/>
+
+    <!-- Trang sách phải - Màu trắng công nghệ khảo thí -->
+    <path d="M10,30 C60,5 120,8 160,35 C160,-35 110,-60 10,-40 Z" fill="#ffffff" opacity="0.95"/>
+    <!-- Các dòng kẻ đề thi tượng trưng -->
+    <line x1="35" y1="-22" x2="135" y2="-12" stroke="#1a73e8" stroke-width="4.5" stroke-linecap="round" opacity="0.75"/>
+    <line x1="35" y1="-2" x2="125" y2="8" stroke="#1a73e8" stroke-width="4.5" stroke-linecap="round" opacity="0.75"/>
+    <line x1="35" y1="18" x2="105" y2="26" stroke="#1a73e8" stroke-width="4.5" stroke-linecap="round" opacity="0.75"/>
+
+    <!-- Gáy sách trung tâm -->
+    <path d="M-12,-42 C-4,-48 4,-48 12,-42 L12,42 C4,36 -4,36 -12,42 Z" fill="#fbbc04"/>
+  </g>
+
+  <!-- Mũ cử nhân Khảo thí đỉnh cao (Graduation Cap) -->
+  <g transform="translate(256, 172)">
+    <!-- Khối mũ hình thoi 3D -->
+    <polygon points="0,-64 165,-12 0,40 -165,-12" fill="#ffffff" filter="url(#dropShadow)"/>
+    <!-- Mặt dưới mũ tạo chiều sâu -->
+    <polygon points="0,40 165,-12 0,8 -165,-12" fill="#e8eaed"/>
+    <!-- Vòm đầu mũ -->
+    <path d="M-85,12 L-85,48 C-85,82 85,82 85,48 L85,12 C60,32 -60,32 -85,12 Z" fill="#f1f3f4"/>
+
+    <!-- Đỉnh mũ & Dây tua rua Vàng Hoàng Gia -->
+    <ellipse cx="0" cy="-12" rx="10" ry="7" fill="url(#goldGrad)"/>
+    <!-- Dây nón uốn lượn sang phải -->
+    <path d="M0,-12 C40,-12 85,8 100,42" fill="none" stroke="url(#goldGrad)" stroke-width="5" stroke-linecap="round"/>
+    <!-- Quả tua rua nón -->
+    <polygon points="100,42 94,84 106,84" fill="url(#goldGrad)"/>
+    <circle cx="100" cy="45" r="5" fill="#fbbc04"/>
+  </g>
+
+  <!-- Ngôi sao bảo mật & Chất lượng kiểm định (Security & Quality Star) -->
+  <g transform="translate(256, 420)">
+    <circle cx="0" cy="0" r="16" fill="url(#goldGrad)"/>
+    <path d="M0,-9 L2.5,-3 L8.5,-3 L4,1 L6,7 L0,3.5 L-6,7 L-4,1 L-8.5,-3 L-2.5,-3 Z" fill="#ffffff"/>
+  </g>
+</svg>

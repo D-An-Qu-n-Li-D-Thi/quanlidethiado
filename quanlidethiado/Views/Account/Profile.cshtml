@@ -1,0 +1,248 @@
+﻿@model DTO.NguoiDung
+@using DTO
+@{
+    ViewData["Title"] = "Hồ sơ cá nhân";
+    var dsBoMon = ViewBag.DanhSachBoMon as List<KhoaBoMon> ?? new List<KhoaBoMon>();
+}
+
+<div class="row g-4">
+    <!-- Cột 1: Thông tin tài khoản -->
+    <div class="col-lg-6">
+        <div class="md-card h-100">
+            <div class="md-card-header">
+                <div class="md-card-title">
+                    <span class="material-symbols-outlined text-primary">person</span>
+                    Hồ sơ Cá nhân
+                </div>
+                <span class="md-chip md-chip-info">@Model.VaiTro?.TenVaiTro</span>
+            </div>
+
+            <form method="post" asp-action="UpdateProfile" id="frmUpdateProfile">
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label class="md-label">Mã nhân viên (Cố định)</label>
+                        <input value="@Model.MaNhanVien" class="md-input" disabled title="Mã nhân viên định danh không thể thay đổi" />
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="md-label">Email công vụ</label>
+                        <input type="email" id="txtEmail" name="email" value="@Model.Email" class="md-input" placeholder="example@vnuf.edu.vn" required oninput="kiemTraThayDoiEmail()" />
+                    </div>
+                </div>
+
+                <!-- Khối xác thực OTP khi người dùng thay đổi Email -->
+                <div id="khuVucOtpEmail" class="mb-3 p-3 rounded border" style="display: none; background-color: #f8f9fa;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-bold text-primary">
+                            <span class="material-symbols-outlined" style="font-size: 16px; vertical-align: middle;">security</span>
+                            Xác thực thay đổi Email công vụ
+                        </span>
+                        <button type="button" class="md-btn md-btn-sm md-btn-tonal" id="btnNhanOtp" onclick="guiOtpXacNhanEmail()">
+                            <span class="material-symbols-outlined" style="font-size: 14px;">send</span> Nhận mã OTP
+                        </button>
+                    </div>
+                    <div id="thongBaoOtpAjax" class="small mb-2" style="display: none;"></div>
+                    <div>
+                        <label class="md-label small mb-1">Mã OTP (6 số gửi về SĐT / Email):</label>
+                        <input type="text" name="maOtp" id="txtMaOtp" class="md-input text-center font-monospace fw-bold fs-6" maxlength="6" placeholder="000000" />
+                    </div>
+                </div>
+
+                <div class="md-form-group">
+                    <label class="md-label">Họ và tên</label>
+                    <input name="hoTen" value="@Model.HoTen" class="md-input" required />
+                </div>
+
+                <div class="md-form-group">
+                    <label class="md-label">Số điện thoại liên lạc (dùng nhận OTP)</label>
+                    <input name="soDienThoai" id="txtSoDienThoai" value="@Model.SoDienThoai" class="md-input" placeholder="09xxxxxxxx" />
+                </div>
+
+                <div class="md-form-group">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="md-label mb-0">Khoa / Bộ môn công tác (Cố định)</label>
+                        <span class="badge bg-light text-muted border" style="font-size: 11px;">
+                            <span class="material-symbols-outlined" style="font-size: 13px; vertical-align: middle;">admin_panel_settings</span> Do Admin chỉ định
+                        </span>
+                    </div>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-muted">
+                            <span class="material-symbols-outlined" style="font-size: 18px;">corporate_fare</span>
+                        </span>
+                        <input value="@(string.IsNullOrEmpty(Model.BoMon) ? "Chưa được gán Bộ môn" : Model.BoMon)" 
+                               class="md-input border-start-0 bg-light text-dark fw-medium" 
+                               disabled 
+                               title="Khoa / Bộ môn do Quản trị viên chỉ định theo quyết định nhân sự, không thể tự thay đổi" />
+                    </div>
+                    <div class="form-text small text-muted mt-1">
+                        Gắn liền với thẩm quyền biên soạn & phê duyệt đề thi. Mọi thay đổi điều chuyển cần liên hệ Quản trị viên.
+                    </div>
+                </div>
+
+                <button type="submit" class="md-btn md-btn-primary">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">save</span>
+                    Lưu thay đổi hồ sơ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Cột 2: Đổi mật khẩu -->
+    <div class="col-lg-6">
+        <div class="md-card h-100">
+            <div class="md-card-header">
+                <div class="md-card-title">
+                    <span class="material-symbols-outlined text-warning">key</span>
+                    Đổi mật khẩu bảo mật
+                </div>
+            </div>
+
+            <form method="post" asp-action="ChangePassword">
+                <div class="md-form-group">
+                    <label class="md-label">Mật khẩu hiện tại</label>
+                    <input type="password" name="matKhauCu" class="md-input" placeholder="Nhập mật khẩu đang dùng..." required />
+                </div>
+
+                <div class="md-form-group">
+                    <label class="md-label">Mật khẩu mới</label>
+                    <input type="password" name="matKhauMoi" class="md-input" placeholder="Mật khẩu mới..." required />
+                    <div class="small text-muted mt-1 p-2 rounded bg-light border">
+                        <span class="material-symbols-outlined align-middle text-primary" style="font-size: 16px;">shield</span>
+                        <strong>Yêu cầu bảo mật:</strong> Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt (@@, #, $, !...).
+                    </div>
+                </div>
+
+                <div class="md-form-group">
+                    <label class="md-label">Xác nhận mật khẩu mới</label>
+                    <input type="password" name="xacNhanMatKhau" class="md-input" placeholder="Nhập lại mật khẩu mới..." required />
+                </div>
+
+                <button type="submit" class="md-btn md-btn-outlined">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">lock_reset</span>
+                    Cập nhật mật khẩu mới
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Khối Thông tin Quyền hạn & Cam kết bảo mật -->
+<div class="row g-4 mt-1">
+    <div class="col-lg-7">
+        <div class="md-card">
+            <div class="md-card-header">
+                <div class="md-card-title">
+                    <span class="material-symbols-outlined text-primary">verified_user</span>
+                    Quyền hạn Tài khoản & Bảo mật 2 Lớp (OTP)
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <div class="p-3 rounded border bg-light">
+                        <div class="small text-muted mb-1">Vai trò hệ thống</div>
+                        <div class="fw-bold fs-6 text-primary">
+                            <span class="material-symbols-outlined" style="font-size: 18px; vertical-align: middle;">badge</span>
+                            @Model.VaiTro?.TenVaiTro
+                        </div>
+                        <div class="small text-muted mt-1">Cấp quyền theo quyết định nhân sự</div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 rounded border bg-light">
+                        <div class="small text-muted mb-1">Trạng thái tài khoản</div>
+                        <div class="fw-bold fs-6 text-success">
+                            <span class="material-symbols-outlined" style="font-size: 18px; vertical-align: middle;">check_circle</span>
+                            @Model.TrangThai
+                        </div>
+                        <div class="small text-muted mt-1">Xác thực hợp lệ</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-3 pt-3 border-top">
+                <h6 class="fw-bold mb-2">Cơ chế Bảo vệ & Xác thực Thay đổi</h6>
+                <p class="text-muted small mb-0" style="line-height: 1.7;">
+                    Nhằm nâng cao an toàn thông tin theo tiêu chuẩn Khảo thí VNUF, bất kỳ thay đổi nào liên quan đến <strong>Email công vụ</strong> hoặc <strong>Số điện thoại</strong> đều yêu cầu nhập mã OTP (One-Time Password) xác nhận gửi về thiết bị của bạn trước khi hệ thống cập nhật vào cơ sở dữ liệu.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="md-card">
+            <div class="md-card-header">
+                <div class="md-card-title">
+                    <span class="material-symbols-outlined text-warning">policy</span>
+                    Cam kết Bảo mật Khảo thí VNUF
+                </div>
+            </div>
+            <ul class="text-muted small ps-3 mb-0" style="line-height: 1.9;">
+                <li>Tuyệt đối không tiết lộ nội dung ngân hàng câu hỏi, barem điểm thi ra bên ngoài.</li>
+                <li>Không chia sẻ tài khoản hoặc mật khẩu công vụ cho bên thứ ba.</li>
+                <li>Đăng xuất tài khoản ngay sau khi hoàn thành phiên làm việc trên các thiết bị công cộng.</li>
+                <li>Mọi hoạt động biên soạn, phê duyệt và tải đề thi đều được lưu vết trong Nhật ký Kiểm toán hệ thống.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const originalEmail = "@Model.Email".toLowerCase().trim();
+
+        function kiemTraThayDoiEmail() {
+            const currentEmail = document.getElementById('txtEmail').value.toLowerCase().trim();
+            const khuVucOtp = document.getElementById('khuVucOtpEmail');
+            const txtMaOtp = document.getElementById('txtMaOtp');
+
+            if (currentEmail !== originalEmail && currentEmail.length > 0) {
+                khuVucOtp.style.display = 'block';
+                txtMaOtp.setAttribute('required', 'required');
+            } else {
+                khuVucOtp.style.display = 'none';
+                txtMaOtp.removeAttribute('required');
+                txtMaOtp.value = '';
+            }
+        }
+
+        function guiOtpXacNhanEmail() {
+            const currentEmail = document.getElementById('txtEmail').value.trim();
+            const thongBao = document.getElementById('thongBaoOtpAjax');
+            const btn = document.getElementById('btnNhanOtp');
+
+            if (!currentEmail || currentEmail.indexOf('@@') === -1) {
+                alert('Vui lòng nhập định dạng email mới hợp lệ trước khi gửi mã OTP.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Đang gửi...';
+
+            $.ajax({
+                url: '@Url.Action("GuiOtpDoiEmail", "Account")',
+                type: 'POST',
+                data: { emailMoi: currentEmail },
+                success: function (res) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<span class="material-symbols-outlined" style="font-size: 14px;">send</span> Gửi lại OTP';
+                    thongBao.style.display = 'block';
+                    if (res.success) {
+                        thongBao.className = 'small mb-2 p-2 rounded bg-success bg-opacity-10 text-success fw-bold';
+                        thongBao.innerText = res.message;
+                        document.getElementById('txtMaOtp').focus();
+                    } else {
+                        thongBao.className = 'small mb-2 p-2 rounded bg-danger bg-opacity-10 text-danger fw-bold';
+                        thongBao.innerText = res.message;
+                    }
+                },
+                error: function () {
+                    btn.disabled = false;
+                    btn.innerHTML = 'Nhận mã OTP';
+                    thongBao.style.display = 'block';
+                    thongBao.className = 'small mb-2 p-2 rounded bg-danger bg-opacity-10 text-danger';
+                    thongBao.innerText = 'Có lỗi xảy ra khi yêu cầu gửi OTP. Vui lòng thử lại.';
+                }
+            });
+        }
+    </script>
+}
+

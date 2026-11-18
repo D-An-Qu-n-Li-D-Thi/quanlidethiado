@@ -1,0 +1,138 @@
+﻿@using DTO
+@{
+    ViewData["Title"] = "Tạo đề thi tự động";
+    var dsMaTran = ViewBag.DanhSachMaTran as List<MaTranDe> ?? new List<MaTranDe>();
+    var dsDotThi = ViewBag.DanhSachDotThi as List<DotThi> ?? new List<DotThi>();
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7 col-xl-6">
+        <div class="md-card">
+            <div class="md-card-header">
+                <div class="md-card-title">
+                    <span class="material-symbols-outlined text-primary">auto_awesome</span>
+                    Khởi tạo Đề thi Tự động theo Ma trận Đã duyệt
+                </div>
+            </div>
+
+            <p class="text-muted small mb-4">
+                Hệ thống tự động rút trích ngẫu nhiên các câu hỏi từ Ngân hàng Đã duyệt dựa trên tỷ lệ chương và mức độ nhận thức quy định trong ma trận.
+            </p>
+
+            <form method="post" asp-action="TaoTuDong">
+                <div class="md-form-group">
+                    <label class="md-label fw-bold">Chọn Ma trận đề đã duyệt</label>
+                    <select name="maTranId" class="md-select md-select-search" required>
+                        @foreach (var m in dsMaTran)
+                        {
+                            <option value="@m.Id">@m.MonHoc?.TenMonHoc - @m.TenMaTran (@m.TongSoCau câu, @m.ThoiGianLamBai phút - @m.HinhThucThi)</option>
+                        }
+                    </select>
+                </div>
+
+                @if (dsDotThi.Any())
+                {
+                    <div class="md-form-group">
+                        <label class="md-label fw-bold">Thuộc Đợt thi (Tùy chọn)</label>
+                        <select name="dotThiId" id="selectDotThi" class="md-select">
+                            <option value="" data-hocky="HK1" data-namhoc="2026-2027">-- Đề thi tự do (Không theo đợt thi) --</option>
+                            @foreach (var dt in dsDotThi)
+                            {
+                                <option value="@dt.Id" data-hocky="@dt.HocKy" data-namhoc="@dt.NamHoc">@dt.TenDotThi (@dt.MaDotThi - @dt.HocKy @dt.NamHoc)</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                <div class="md-form-group">
+                    <label class="md-label fw-bold">Tiêu đề đề thi / Tên kỳ thi</label>
+                    <input name="tenDeThi" class="md-input" required placeholder="VD: Đề thi Kết thúc học phần Lập trình C#" />
+                </div>
+
+                <!-- Phần Chọn Học kỳ và Năm học -->
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label class="md-label fw-bold">
+                            <span class="material-symbols-outlined text-primary align-middle" style="font-size: 18px;">calendar_month</span>
+                            Học kỳ
+                        </label>
+                        <select name="hocKyChon" id="selectHocKy" class="md-select">
+                            <option value="HK1" selected>Học kỳ 1 (HK1)</option>
+                            <option value="HK2">Học kỳ 2 (HK2)</option>
+                            <option value="HK3">Học kỳ 3 (Hè / Phụ)</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="md-label fw-bold">
+                            <span class="material-symbols-outlined text-primary align-middle" style="font-size: 18px;">event_repeat</span>
+                            Năm học
+                        </label>
+                        <select name="namHocChon" id="selectNamHoc" class="md-select">
+                            @{
+                                int currentYear = DateTime.Now.Year;
+                                for (int y = currentYear - 2; y <= currentYear + 3; y++)
+                                {
+                                    string nh = $"{y}-{y + 1}";
+                                    bool isSelected = (nh == "2026-2027" || (y == currentYear && currentYear >= 2026));
+                                    <option value="@nh" selected="@(isSelected ? "selected" : null)">Năm học @nh</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="md-form-group">
+                    <label class="md-label fw-bold text-muted small">Ký hiệu Học kỳ / Năm học hiển thị trên đề</label>
+                    <input name="hocKy" id="inputHocKy" class="md-input font-monospace" value="HK1 2026-2027" />
+                    <div class="text-muted small mt-1">
+                        <span class="material-symbols-outlined align-middle text-primary" style="font-size: 15px;">sync</span>
+                        Tự động đồng bộ từ phần chọn ở trên (bạn vẫn có thể chỉnh sửa nếu có định dạng riêng).
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                    <a asp-action="Index" class="md-btn md-btn-outlined">Hủy bỏ</a>
+                    <button type="submit" class="md-btn md-btn-primary">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">psychology</span>
+                        Rút trích câu hỏi & Tạo đề gốc
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function dongBoHocKyNamHoc() {
+            const hk = document.getElementById('selectHocKy').value;
+            const nh = document.getElementById('selectNamHoc').value;
+            const inputHk = document.getElementById('inputHocKy');
+            if (inputHk) {
+                inputHk.value = `${hk} ${nh}`;
+            }
+        }
+
+        document.getElementById('selectHocKy')?.addEventListener('change', dongBoHocKyNamHoc);
+        document.getElementById('selectNamHoc')?.addEventListener('change', dongBoHocKyNamHoc);
+
+        const selectDotThi = document.getElementById('selectDotThi');
+        if (selectDotThi) {
+            selectDotThi.addEventListener('change', function () {
+                const opt = this.options[this.selectedIndex];
+                const dtHk = opt.getAttribute('data-hocky');
+                const dtNh = opt.getAttribute('data-namhoc');
+                if (dtHk) {
+                    const selHk = document.getElementById('selectHocKy');
+                    if (selHk) selHk.value = dtHk;
+                }
+                if (dtNh) {
+                    const selNh = document.getElementById('selectNamHoc');
+                    if (selNh) selNh.value = dtNh;
+                }
+                dongBoHocKyNamHoc();
+            });
+        }
+    </script>
+}
+

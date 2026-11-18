@@ -1,0 +1,108 @@
+﻿@using DTO
+@{
+    ViewData["Title"] = "Soạn câu hỏi Trắc nghiệm";
+    var dsChuong = ViewBag.DanhSachChuong as List<Chuong> ?? new List<Chuong>();
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9 col-xl-8">
+        <div class="md-card">
+            <div class="md-card-header">
+                <div class="md-card-title">
+                    <span class="material-symbols-outlined text-primary">add_circle</span>
+                    Soạn thảo Câu hỏi Trắc nghiệm mới
+                </div>
+                <a asp-action="Index" asp-route-tab="TracNghiem" class="md-btn md-btn-sm md-btn-outlined">
+                    <span class="material-symbols-outlined" style="font-size: 16px;">arrow_back</span> Quay lại
+                </a>
+            </div>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="md-alert md-alert-danger mb-3">
+                    <span class="material-symbols-outlined" style="color: var(--md-sys-color-error);">error</span>
+                    <div>@ViewBag.Error</div>
+                </div>
+            }
+
+            <form method="post" asp-action="TaoTracNghiem">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-8">
+                        <label class="md-label">Thuộc Môn học / Chương học phần</label>
+                        <select name="chuongId" class="md-select md-select-search" required>
+                            @foreach (var c in dsChuong)
+                            {
+                                <option value="@c.Id">@c.MonHoc?.TenMonHoc - @c.TenChuong</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="md-label">Mức độ nhận thức</label>
+                        <select name="mucDo" class="md-select">
+                            <option value="De">Dễ (Nhận biết)</option>
+                            <option value="TB">Trung bình (Thông hiểu)</option>
+                            <option value="Kho">Khó (Vận dụng)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="md-form-group">
+                    <label class="md-label">Nội dung câu hỏi</label>
+                    <textarea name="noiDung" class="md-textarea" rows="3" placeholder="Nhập câu hỏi trắc nghiệm tại đây..." required></textarea>
+                </div>
+
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="md-label mb-0">Các phương án trả lời</label>
+                        <span class="text-muted small">Tích chọn 1 phương án là đáp án đúng</span>
+                    </div>
+
+                    <!-- Đáp án A -->
+                    <div class="input-group mb-2">
+                        <span class="input-group-text bg-light border-end-0">
+                            <input class="form-check-input mt-0" type="radio" name="dapAnDung" value="1" checked id="rdA" />
+                            <label class="fw-bold ms-2 mb-0" for="rdA">A</label>
+                        </span>
+                        <input type="text" name="dapAnA" class="form-control" placeholder="Nội dung phương án A..." required />
+                    </div>
+
+                    <!-- Đáp án B -->
+                    <div class="input-group mb-2">
+                        <span class="input-group-text bg-light border-end-0">
+                            <input class="form-check-input mt-0" type="radio" name="dapAnDung" value="2" id="rdB" />
+                            <label class="fw-bold ms-2 mb-0" for="rdB">B</label>
+                        </span>
+                        <input type="text" name="dapAnB" class="form-control" placeholder="Nội dung phương án B..." required />
+                    </div>
+
+                    <!-- Đáp án C -->
+                    <div class="input-group mb-2">
+                        <span class="input-group-text bg-light border-end-0">
+                            <input class="form-check-input mt-0" type="radio" name="dapAnDung" value="3" id="rdC" />
+                            <label class="fw-bold ms-2 mb-0" for="rdC">C</label>
+                        </span>
+                        <input type="text" name="dapAnC" class="form-control" placeholder="Nội dung phương án C..." required />
+                    </div>
+
+                    <!-- Đáp án D -->
+                    <div class="input-group mb-2">
+                        <span class="input-group-text bg-light border-end-0">
+                            <input class="form-check-input mt-0" type="radio" name="dapAnDung" value="4" id="rdD" />
+                            <label class="fw-bold ms-2 mb-0" for="rdD">D</label>
+                        </span>
+                        <input type="text" name="dapAnD" class="form-control" placeholder="Nội dung phương án D..." required />
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                    <a asp-action="Index" asp-route-tab="TracNghiem" class="md-btn md-btn-outlined">Hủy bỏ</a>
+                    <button type="submit" class="md-btn md-btn-primary">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">save</span>
+                        Lưu câu hỏi Trắc nghiệm
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+

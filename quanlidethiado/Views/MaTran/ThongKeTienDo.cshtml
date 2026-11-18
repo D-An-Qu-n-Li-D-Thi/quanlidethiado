@@ -1,0 +1,111 @@
+﻿@model List<DTO.ThongKeGiangVienDto>
+@using DTO
+@{
+    ViewData["Title"] = "Thống kê tiến độ giảng viên";
+    var dsMonHoc = ViewBag.DanhSachMonHoc as List<MonHoc> ?? new List<MonHoc>();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1" style="color: #202124;">Thống kê Tiến độ Đóng góp Ngân hàng Câu hỏi</h4>
+        <div class="text-muted small">Giám sát chỉ tiêu và tiến độ biên soạn câu hỏi của giảng viên thuộc bộ môn</div>
+    </div>
+    <a asp-action="ThongKeTienDo" class="md-btn md-btn-outlined">
+        <span class="material-symbols-outlined" style="font-size: 16px;">refresh</span> Làm mới dữ liệu
+    </a>
+</div>
+
+<!-- Bộ lọc Môn học -->
+<div class="md-card p-3 mb-4">
+    <form method="get" asp-action="ThongKeTienDo" class="row g-2 align-items-center">
+        <div class="col-md-6 col-lg-5">
+            <label class="small text-muted mb-1 d-block">Lọc theo môn học phụ trách</label>
+            <select name="monHocId" class="md-select" onchange="this.form.submit()">
+                <option value="">-- Tất cả Môn học thuộc Bộ môn --</option>
+                @foreach (var m in dsMonHoc)
+                {
+                    if (ViewBag.MonHocId != null && (int)ViewBag.MonHocId == m.Id)
+                    {
+                        <option value="@m.Id" selected>@m.TenMonHoc (@m.MaMonHoc)</option>
+                    }
+                    else
+                    {
+                        <option value="@m.Id">@m.TenMonHoc (@m.MaMonHoc)</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-3 mt-auto">
+            <label class="small text-muted mb-1 d-none d-md-block">&nbsp;</label>
+            <button type="submit" class="md-btn md-btn-tonal w-100 py-2">
+                <span class="material-symbols-outlined" style="font-size: 18px;">filter_alt</span>
+                Lọc thống kê
+            </button>
+        </div>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="md-card text-center py-5">
+        <span class="material-symbols-outlined text-muted" style="font-size: 48px;">monitoring</span>
+        <p class="text-muted mt-2 mb-0">Chưa có dữ liệu tiến độ của giảng viên nào thuộc bộ môn.</p>
+    </div>
+}
+else
+{
+    <div class="md-table-wrapper">
+        <div class="table-responsive">
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th style="width: 130px;">Mã NV</th>
+                        <th>Họ tên Giảng viên</th>
+                        <th style="width: 160px;">Tổng câu đã tạo</th>
+                        <th style="width: 150px;">Đã duyệt</th>
+                        <th style="width: 150px;">Chờ duyệt</th>
+                        <th style="width: 180px;">Yêu cầu sửa (Từ chối)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="font-monospace text-muted">@item.MaNhanVien</td>
+                            <td class="fw-bold text-dark">@item.HoTen</td>
+                            <td>
+                                <span class="md-chip md-chip-neutral fw-bold">@item.TongCauTao câu</span>
+                            </td>
+                            <td>
+                                <span class="md-chip md-chip-success">
+                                    <span class="material-symbols-outlined" style="font-size: 14px;">check_circle</span>
+                                    @item.DaDuyet câu
+                                </span>
+                            </td>
+                            <td>
+                                <span class="md-chip md-chip-warning">
+                                    <span class="material-symbols-outlined" style="font-size: 14px;">schedule</span>
+                                    @item.ChoDuyet câu
+                                </span>
+                            </td>
+                            <td>
+                                @if (item.TuChoi > 0)
+                                {
+                                    <span class="md-chip md-chip-danger">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">warning</span>
+                                        @item.TuChoi câu
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">0 câu</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+

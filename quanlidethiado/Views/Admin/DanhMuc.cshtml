@@ -1,0 +1,379 @@
+﻿@using DTO
+@{
+    ViewData["Title"] = "Quản lý Danh mục & Phân công";
+    var dsKhoaBoMon = ViewBag.DanhSachKhoaBoMon as List<KhoaBoMon> ?? new List<KhoaBoMon>();
+    var dsMon = ViewBag.DanhSachMonHoc as List<MonHoc> ?? new List<MonHoc>();
+    var dsGv = ViewBag.DanhSachGiangVien as List<NguoiDung> ?? new List<NguoiDung>();
+    var dsPc = ViewBag.DanhSachPhanCong as List<PhanCongMonHoc> ?? new List<PhanCongMonHoc>();
+}
+
+<div class="mb-4">
+    <h4 class="fw-bold mb-1" style="color: #202124;">Quản lý Danh mục & Phân công Chuyên môn</h4>
+    <div class="text-muted small">Khai báo môn học, phân rã chương trình và gán quyền biên soạn / duyệt đề cho giảng viên</div>
+</div>
+
+<div class="row g-4">
+    <!-- Card 1: Thêm môn học -->
+    <div class="col-lg-4">
+        <div class="md-card h-100">
+            <div class="md-card-header">
+                <div class="md-card-title">
+                    <span class="material-symbols-outlined text-primary">menu_book</span>
+                    Thêm Môn học mới
+                </div>
+            </div>
+            <form method="post" asp-action="ThemMonHoc">
+                <div class="md-form-group">
+                    <label class="md-label">Bộ môn quản lý <span class="text-danger">*</span></label>
+                    <select name="khoaBoMonId" id="selBoMon" class="md-select md-select-search" required onchange="tuDongSinhMaMon()">
+                        <option value="">-- Chọn Bộ môn quản lý --</option>
+                        @if (dsKhoaBoMon.Any())
+                        {
+                            @foreach (var k in dsKhoaBoMon)
+                            {
+                                <option value="@k.Id" data-code="@k.MaBoMon" data-name="@k.TenBoMon">
+                                    @k.TenBoMon (@k.KhoaTrucThuoc)
+                                </option>
+                            }
+                        }
+                        else
+                        {
+                            <option value="1" data-code="HTTT" data-name="Bộ môn Hệ thống thông tin">Bộ môn Hệ thống thông tin (Khoa CNTT)</option>
+                            <option value="2" data-code="KHMT" data-name="Bộ môn Khoa học máy tính">Bộ môn Khoa học máy tính (Khoa CNTT)</option>
+                            <option value="3" data-code="MMT" data-name="Bộ môn Mạng & An toàn thông tin">Bộ môn Mạng & An toàn thông tin (Khoa CNTT)</option>
+                            <option value="4" data-code="QLTNR" data-name="Bộ môn Quản lý tài nguyên rừng">Bộ môn Quản lý tài nguyên rừng (Khoa QLTNR&MT)</option>
+                            <option value="5" data-code="LS" data-name="Bộ môn Lâm sinh">Bộ môn Lâm sinh (Khoa Lâm học)</option>
+                            <option value="6" data-code="CBLS" data-name="Bộ môn Công nghệ chế biến lâm sản">Bộ môn Công nghệ chế biến lâm sản (Khoa CBLS)</option>
+                            <option value="7" data-code="KT" data-name="Bộ môn Kinh tế & Quản lý">Bộ môn Kinh tế & Quản lý (Khoa KT&QTKD)</option>
+                            <option value="8" data-code="CD" data-name="Bộ môn Cơ điện">Bộ môn Cơ điện (Khoa Cơ điện & Công trình)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="md-form-group">
+                    <label class="md-label">Tên môn học <span class="text-danger">*</span></label>
+                    <input name="tenMonHoc" id="txtTenMonHoc" class="md-input" placeholder="VD: Lập trình Cơ sở dữ liệu" required oninput="tuDongSinhMaMon()" />
+                </div>
+
+                <div class="md-form-group">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="md-label mb-0">Mã môn học (Tự sinh & Có thể chỉnh sửa)</label>
+                        <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 text-primary" onclick="tuDongSinhMaMon(true)">
+                            <span class="material-symbols-outlined" style="font-size: 16px; vertical-align: middle;">autorenew</span> Tự sinh lại
+                        </button>
+                    </div>
+                    <input name="maMonHoc" id="txtMaMonHoc" class="md-input fw-bold font-monospace" placeholder="VD: CNTT_CSDL01" required oninput="danhDauNguoiDungTuSua()" />
+                    <div class="form-text small text-muted">Hệ thống tự động gợi ý mã môn, bạn hoàn toàn có thể chỉnh sửa lại theo ý muốn.</div>
+                </div>
+
+                <div class="md-form-group">
+                    <label class="md-label">Số tín chỉ</label>
+                    <input type="number" name="soTinChi" value="3" min="1" max="10" class="md-input" required />
+                </div>
+
+                <button type="submit" class="md-btn md-btn-primary w-100 py-2">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">add</span>
+                    Thêm Môn học
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Card 2: Thêm chương -->
+    <div class="col-lg-4">
+        <div class="md-card h-100">
+            <div class="md-card-header">
+                <div class="md-card-title">
+                    <span class="material-symbols-outlined text-success">list_alt</span>
+                    Thêm Chương học phần
+                </div>
+            </div>
+            <form method="post" asp-action="ThemChuong">
+                <div class="md-form-group">
+                    <label class="md-label">Thuộc Môn học <span class="text-danger">*</span></label>
+                    <select name="monHocId" class="md-select md-select-search" required>
+                        <option value="">-- Chọn Môn học (@dsMon.Count môn) --</option>
+                        @foreach (var m in dsMon)
+                        {
+                            <option value="@m.Id">@m.TenMonHoc (@m.MaMonHoc)</option>
+                        }
+                    </select>
+                </div>
+                <div class="md-form-group">
+                    <label class="md-label">Tên chương học phần <span class="text-danger">*</span></label>
+                    <input name="tenChuong" class="md-input" placeholder="VD: Chương 1: Tổng quan về CSDL" required />
+                </div>
+                <div class="md-form-group">
+                    <label class="md-label">Thứ tự chương</label>
+                    <input type="number" name="thuTuChuong" value="1" class="md-input" required />
+                </div>
+                <button type="submit" class="md-btn md-btn-success w-100 py-2">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">add</span>
+                    Thêm Chương
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Card 3: Phân công chuyên môn -->
+    <div class="col-lg-4">
+        <div class="md-card h-100">
+            <div class="md-card-header">
+                <div class="md-card-title">
+                    <span class="material-symbols-outlined text-warning">assignment_ind</span>
+                    Phân công Chuyên môn
+                </div>
+            </div>
+            <form method="post" asp-action="PhanCong">
+                <div class="md-form-group">
+                    <label class="md-label">Chọn Giảng viên / Nhân sự <span class="text-danger">*</span></label>
+                    <select name="nguoiDungId" class="md-select md-select-search" required>
+                        <option value="">-- Chọn Giảng viên / Nhân sự (@dsGv.Count) --</option>
+                        @foreach (var g in dsGv)
+                        {
+                            <option value="@g.Id">@g.HoTen (@g.VaiTro?.TenVaiTro)</option>
+                        }
+                    </select>
+                </div>
+                <div class="md-form-group">
+                    <label class="md-label">Môn học phân công <span class="text-danger">*</span></label>
+                    <select name="monHocId" class="md-select md-select-search" required>
+                        <option value="">-- Chọn Môn học phân công (@dsMon.Count môn) --</option>
+                        @foreach (var m in dsMon)
+                        {
+                            <option value="@m.Id">@m.TenMonHoc (@m.MaMonHoc)</option>
+                        }
+                    </select>
+                </div>
+                <div class="md-form-group">
+                    <label class="md-label">Vai trò trong môn</label>
+                    <select name="vaiTroMonHoc" class="md-select">
+                        <option value="GiangVien">Giảng viên biên soạn</option>
+                        <option value="TruongBoMon">Trưởng bộ môn phê duyệt</option>
+                    </select>
+                </div>
+                <button type="submit" class="md-btn md-btn-tonal w-100 py-2">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">check</span>
+                    Gán phân công
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Bảng hiển thị Môn học & Các chương hiện có -->
+<div class="row g-4 mt-1">
+    <div class="col-lg-7">
+        <div class="md-card">
+            <div class="md-card-header">
+                <div class="md-card-title">
+                    <span class="material-symbols-outlined text-primary">auto_stories</span>
+                    Danh mục Môn học & Chương học phần (@dsMon.Count môn)
+                </div>
+            </div>
+            @if (!dsMon.Any())
+            {
+                <div class="text-center py-4 text-muted">
+                    <span class="material-symbols-outlined mb-2" style="font-size: 36px;">menu_book</span>
+                    <div>Chưa có môn học nào được khai báo trong hệ thống.</div>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="md-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 130px;">Mã môn</th>
+                                <th>Tên môn học</th>
+                                <th style="width: 90px;">Tín chỉ</th>
+                                <th>Bộ môn quản lý</th>
+                                <th>Chương trình học</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var m in dsMon)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="font-monospace fw-bold text-primary">@m.MaMonHoc</span>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold text-dark">@m.TenMonHoc</div>
+                                    </td>
+                                    <td>
+                                        <span class="md-chip md-chip-neutral">@m.SoTinChi TC</span>
+                                    </td>
+                                    <td>
+                                        <span class="small text-muted">@(m.KhoaBoMon?.TenBoMon ?? m.BoMonQuanLy ?? "Chung")</span>
+                                    </td>
+                                    <td>
+                                        @if (m.Chuongs != null && m.Chuongs.Any())
+                                        {
+                                            <div class="d-flex flex-wrap gap-1">
+                                                @foreach (var ch in m.Chuongs.OrderBy(c => c.ThuTuChuong))
+                                                {
+                                                    <span class="md-chip md-chip-info" style="font-size: 11.5px; padding: 2px 8px;" title="@ch.TenChuong">
+                                                        C@(ch.ThuTuChuong): @ch.TenChuong
+                                                    </span>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small fst-italic">Chưa tạo chương</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Bảng Danh sách Phân công Chuyên môn -->
+    <div class="col-lg-5">
+        <div class="md-card">
+            <div class="md-card-header">
+                <div class="md-card-title">
+                    <span class="material-symbols-outlined text-warning">groups</span>
+                    Phân công Chuyên môn (@dsPc.Count giảng viên)
+                </div>
+            </div>
+            @if (!dsPc.Any())
+            {
+                <div class="text-center py-4 text-muted">
+                    <span class="material-symbols-outlined mb-2" style="font-size: 36px;">group_off</span>
+                    <div>Chưa có phân công chuyên môn nào.</div>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="md-table">
+                        <thead>
+                            <tr>
+                                <th>Giảng viên</th>
+                                <th>Môn học</th>
+                                <th>Vai trò</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var pc in dsPc)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold text-dark">@pc.NguoiDung?.HoTen</div>
+                                        <div class="small text-muted font-monospace">@pc.NguoiDung?.MaNhanVien</div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold">@pc.MonHoc?.TenMonHoc</div>
+                                        <div class="small text-muted font-monospace">@pc.MonHoc?.MaMonHoc</div>
+                                    </td>
+                                    <td>
+                                        @if (pc.VaiTroMonHoc == "TruongBoMon")
+                                        {
+                                            <span class="md-chip md-chip-warning">
+                                                <span class="material-symbols-outlined" style="font-size: 14px;">verified_user</span>
+                                                TBM Duyệt
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="md-chip md-chip-success">
+                                                <span class="material-symbols-outlined" style="font-size: 14px;">edit</span>
+                                                GV Soạn
+                                            </span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let daTuSuaMa = false;
+
+        function danhDauNguoiDungTuSua() {
+            daTuSuaMa = true;
+        }
+
+        function removeVietnameseTones(str) {
+            str = str.replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g, "a");
+            str = str.replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g, "e");
+            str = str.replace(/ì|í|ị|ỉ|ĩ/g, "i");
+            str = str.replace(/ò|ó|ọ|ỏ|õ|ô|ồ|ố|ộ|ổ|ỗ|ơ|ờ|ớ|ợ|ở|ỡ/g, "o");
+            str = str.replace(/ù|ú|ụ|ủ|ũ|ư|ừ|ứ|ự|ử|ữ/g, "u");
+            str = str.replace(/ỳ|ý|ỵ|ỷ|ỹ/g, "y");
+            str = str.replace(/đ/g, "d");
+            str = str.replace(/À|Á|Ạ|Ả|Ã|Â|Ầ|Ấ|Ậ|Ẩ|Ẫ|Ă|Ằ|Ắ|Ặ|Ẳ|Ẵ/g, "A");
+            str = str.replace(/È|É|Ẹ|Ẻ|Ẽ|Ê|Ề|Ế|Ệ|Ể|Ễ/g, "E");
+            str = str.replace(/Ì|Í|Ị|Ỉ|Ĩ/g, "I");
+            str = str.replace(/Ò|Ó|Ọ|Ỏ|Õ|Ô|Ồ|Ố|Ộ|Ổ|Ỗ|Ơ|Ờ|Ớ|Ợ|Ở|Ỡ/g, "O");
+            str = str.replace(/Ù|Ú|Ụ|Ủ|Ũ|Ư|Ừ|Ứ|Ự|Ử|Ữ/g, "U");
+            str = str.replace(/Ỳ|Ý|Ỵ|Ỷ|Ỹ/g, "Y");
+            str = str.replace(/Đ/g, "D");
+            return str;
+        }
+
+        function tuDongSinhMaMon(force) {
+            if (daTuSuaMa && !force) {
+                return; // Nếu người dùng đã tự gõ thì không tự ý ghi đè
+            }
+            if (force) {
+                daTuSuaMa = false;
+            }
+
+            const sel = document.getElementById('selBoMon');
+            const txtTen = document.getElementById('txtTenMonHoc');
+            const txtMa = document.getElementById('txtMaMonHoc');
+            if (!txtMa) return;
+
+            let prefix = "MH";
+            if (sel && sel.selectedIndex > 0) {
+                const opt = sel.options[sel.selectedIndex];
+                const code = opt.getAttribute('data-code');
+                if (code) {
+                    prefix = code.trim().toUpperCase();
+                } else {
+                    const ten = opt.getAttribute('data-name') || opt.text;
+                    const words = removeVietnameseTones(ten).replace(/[^a-zA-Z0-9\s]/g, '').split(/\s+/).filter(w => w.length > 0);
+                    prefix = words.map(w => w[0].toUpperCase()).join('').substring(0, 4);
+                }
+            }
+
+            let midCode = "";
+            if (txtTen && txtTen.value.trim().length > 0) {
+                const words = removeVietnameseTones(txtTen.value.trim()).replace(/[^a-zA-Z0-9\s]/g, '').split(/\s+/).filter(w => w.length > 0);
+                midCode = words.map(w => w[0].toUpperCase()).join('').substring(0, 4);
+            }
+
+            // Tạo số ngẫu nhiên hoặc thứ tự
+            const num = force ? Math.floor(10 + Math.random() * 89) : "01";
+            let finalCode = "";
+            if (prefix && midCode) {
+                finalCode = `${prefix}_${midCode}${num}`;
+            } else if (prefix) {
+                finalCode = `${prefix}${num}`;
+            } else {
+                finalCode = `MH${num}`;
+            }
+
+            txtMa.value = finalCode;
+        }
+
+        // Khởi tạo mã mặc định khi tải trang
+        document.addEventListener('DOMContentLoaded', function () {
+            tuDongSinhMaMon();
+        });
+    </script>
+}
+

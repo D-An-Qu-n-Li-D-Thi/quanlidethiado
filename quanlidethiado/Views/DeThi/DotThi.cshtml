@@ -1,0 +1,154 @@
+﻿@model List<DTO.DotThi>
+@using DTO
+@{
+    ViewData["Title"] = "Quản lý Đợt thi";
+    var dsCb = ViewBag.DanhSachCanBo as List<NguoiDung> ?? new List<NguoiDung>();
+}
+
+<div class="mb-4">
+    <h4 class="fw-bold mb-1" style="color: #202124;">Quản lý Đợt thi & Kỳ thi Khảo thí</h4>
+    <div class="text-muted small">Tổ chức và giám sát các đợt thi kết thúc học phần của Nhà trường</div>
+</div>
+
+<div class="row g-4">
+    <!-- Cột 1: Mở đợt thi mới -->
+    <div class="col-lg-4">
+        <div class="md-card">
+            <div class="md-card-header">
+                <div class="md-card-title">
+                    <span class="material-symbols-outlined text-primary">add_circle</span>
+                    Mở Đợt thi mới
+                </div>
+            </div>
+
+            <form method="post" asp-action="TaoDotThi">
+                <div class="md-form-group">
+                    <label class="md-label">Mã đợt thi</label>
+                    <input name="maDotThi" class="md-input" placeholder="VD: DT-2026-HK2" required />
+                </div>
+
+                <div class="md-form-group">
+                    <label class="md-label">Tên đợt thi</label>
+                    <input name="tenDotThi" class="md-input" placeholder="VD: Thi Học kỳ 2 Năm 2026" required />
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="md-label">Năm học</label>
+                        <select name="namHoc" class="md-select" required>
+                            @{
+                                int currentYearDotThi = DateTime.Now.Year;
+                                for (int y = currentYearDotThi - 2; y <= currentYearDotThi + 3; y++)
+                                {
+                                    string nh = $"{y}-{y + 1}";
+                                    bool isSelected = (nh == "2026-2027" || (y == currentYearDotThi && currentYearDotThi >= 2026));
+                                    <option value="@nh" selected="@(isSelected ? "selected" : null)">Năm học @nh</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="md-label">Học kỳ</label>
+                        <select name="hocKy" class="md-select" required>
+                            <option value="HK1" selected>HK1 (Học kỳ 1)</option>
+                            <option value="HK2">HK2 (Học kỳ 2)</option>
+                            <option value="HK3">HK3 (Học kỳ Hè)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="md-label">Từ ngày</label>
+                        <input type="date" name="ngayBatDau" class="md-input" required />
+                    </div>
+                    <div class="col-6">
+                        <label class="md-label">Đến ngày</label>
+                        <input type="date" name="ngayKetThuc" class="md-input" required />
+                    </div>
+                </div>
+
+                <div class="md-form-group">
+                    <label class="md-label">Cán bộ phụ trách</label>
+                    <select name="canBoPhuTrachId" class="md-select">
+                        @foreach (var cb in dsCb)
+                        {
+                            <option value="@cb.Id">@cb.HoTen (@cb.MaNhanVien)</option>
+                        }
+                    </select>
+                </div>
+
+                <button type="submit" class="md-btn md-btn-primary w-100 py-2 mt-2">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">event_available</span>
+                    Tạo Đợt thi
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Cột 2: Danh sách đợt thi -->
+    <div class="col-lg-8">
+        <div class="md-table-wrapper">
+            <div class="table-responsive">
+                <table class="md-table">
+                    <thead>
+                        <tr>
+                            <th>Mã đợt</th>
+                            <th>Tên đợt thi</th>
+                            <th>Thời gian tổ chức</th>
+                            <th>Cán bộ phụ trách</th>
+                            <th>Trạng thái</th>
+                            <th style="width: 120px;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold text-primary font-monospace">@d.MaDotThi</td>
+                                <td>
+                                    <div class="fw-bold">@d.TenDotThi</div>
+                                    <div class="text-muted small">Năm học: @d.NamHoc - @d.HocKy</div>
+                                </td>
+                                <td class="small">
+                                    <span class="material-symbols-outlined text-muted" style="font-size: 14px; vertical-align: middle;">calendar_today</span>
+                                    @d.NgayBatDau.ToString("dd/MM/yyyy") - @d.NgayKetThuc.ToString("dd/MM/yyyy")
+                                </td>
+                                <td>@d.CanBoPhuTrach?.HoTen</td>
+                                <td>
+                                    @if (d.TrangThai == "DangMo")
+                                    {
+                                        <span class="md-chip md-chip-success">Đang mở</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="md-chip md-chip-neutral">Đã kết thúc</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (d.TrangThai == "DangMo")
+                                    {
+                                        <form method="post" asp-action="CapNhatTrangThaiDotThi">
+                                            <input type="hidden" name="id" value="@d.Id" />
+                                            <input type="hidden" name="trangThaiMoi" value="DaKetThuc" />
+                                            <button class="md-btn md-btn-sm md-btn-outlined text-danger">Đóng đợt thi</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form method="post" asp-action="CapNhatTrangThaiDotThi">
+                                            <input type="hidden" name="id" value="@d.Id" />
+                                            <input type="hidden" name="trangThaiMoi" value="DangMo" />
+                                            <button class="md-btn md-btn-sm md-btn-outlined text-success">Mở lại</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+

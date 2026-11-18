@@ -1,0 +1,67 @@
+﻿@model List<DTO.DotThi>
+@using DTO
+@{
+    ViewData["Title"] = "Quản lý Đợt thi";
+    var dsCb = ViewBag.DanhSachCanBo as List<NguoiDung> ?? new List<NguoiDung>();
+}
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white"><h6 class="mb-0">Mở Đợt thi mới</h6></div>
+            <div class="card-body">
+                <form method="post" asp-action="TaoDotThi">
+                    <input name="maDotThi" class="form-control mb-2" placeholder="Mã đợt (VD: DT-2026-HK2)" required />
+                    <input name="tenDotThi" class="form-control mb-2" placeholder="Tên đợt thi" required />
+                    <div class="row g-2 mb-2">
+                        <div class="col">
+                            <select name="namHoc" class="form-select" required>
+                                <option value="2024-2025">2024-2025</option>
+                                <option value="2025-2026">2025-2026</option>
+                                <option value="2026-2027" selected>2026-2027</option>
+                                <option value="2027-2028">2027-2028</option>
+                                <option value="2028-2029">2028-2029</option>
+                            </select>
+                        </div>
+                        <div class="col">
+                            <select name="hocKy" class="form-select" required>
+                                <option value="HK1" selected>HK1</option>
+                                <option value="HK2">HK2</option>
+                                <option value="HK3">HK3</option>
+                            </select>
+                        </div>
+                    </div>
+                    <label class="small text-muted">Từ ngày - Đến ngày</label>
+                    <div class="row g-2 mb-2">
+                        <div class="col"><input type="date" name="ngayBatDau" class="form-control" required /></div>
+                        <div class="col"><input type="date" name="ngayKetThuc" class="form-control" required /></div>
+                    </div>
+                    <select name="canBoPhuTrachId" class="form-select mb-3">
+                        @foreach (var cb in dsCb)
+                        {
+                            <option value="@cb.Id">@cb.HoTen (@cb.MaNhanVien)</option>
+                        }
+                    </select>
+                    <button class="btn btn-primary w-100">Tạo Đợt thi</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <table class="table table-bordered align-middle">
+            <thead class="table-dark"><tr><th>Mã đợt</th><th>Tên đợt thi</th><th>Thời gian</th><th>Cán bộ phụ trách</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+                @foreach (var d in Model)
+                {
+                    <tr>
+                        <td class="fw-bold">@d.MaDotThi</td>
+                        <td>@d.TenDotThi</td>
+                        <td class="small">@d.NgayBatDau.ToString("dd/MM/yyyy") - @d.NgayKetThuc.ToString("dd/MM/yyyy")</td>
+                        <td>@d.CanBoPhuTrach?.HoTen</td>
+                        <td><span class="badge bg-success">@d.TrangThai</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

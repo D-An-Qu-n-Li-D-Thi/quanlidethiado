@@ -1,0 +1,172 @@
+﻿@model DTO.DeThiGoc
+@{
+    ViewData["Title"] = "Chi tiết Đề thi gốc";
+}
+
+<!-- Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <h4 class="fw-bold mb-0" style="color: #202124;">@Model.TenDeThi</h4>
+            <span class="md-chip md-chip-neutral font-monospace">@Model.MaDeGoc</span>
+        </div>
+        <div class="text-muted small">
+            Môn học: <strong>@Model.MonHoc?.TenMonHoc</strong> | Đợt thi: <strong>@(Model.DotThi?.MaDotThi ?? "Tự do")</strong> | 
+            Trạng thái: 
+            @if (Model.TrangThai == "DaXuatBan")
+            {
+                <span class="md-chip md-chip-success">Đã xuất bản</span>
+            }
+            else if (Model.TrangThai == "Khoa")
+            {
+                <span class="md-chip md-chip-warning">Đã khóa gốc</span>
+            }
+            else if (Model.TrangThai == "LuuTru")
+            {
+                <span class="md-chip md-chip-neutral">Đã lưu trữ</span>
+            }
+            else
+            {
+                <span class="md-chip md-chip-info">Bản thảo</span>
+            }
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="md-btn md-btn-outlined">
+            <span class="material-symbols-outlined" style="font-size: 16px;">arrow_back</span> Kho đề
+        </a>
+        @if (Model.TrangThai == "BanThao")
+        {
+            <form method="post" asp-action="KhoaDeGoc">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button class="md-btn md-btn-warning text-white">
+                    <span class="material-symbols-outlined" style="font-size: 16px;">lock</span> Khóa đề gốc
+                </button>
+            </form>
+        }
+        @if (Model.TrangThai == "DaXuatBan")
+        {
+            <form method="post" asp-action="LuuTruDeThi">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button class="md-btn md-btn-outlined">
+                    <span class="material-symbols-outlined" style="font-size: 16px;">archive</span> Hoàn tất & Lưu trữ
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+<!-- Card Trộn đề (UC15) -->
+@if (Model.TrangThai != "DaXuatBan" && Model.TrangThai != "LuuTru")
+{
+    <div class="md-card mb-4" style="border-left: 4px solid var(--md-sys-color-primary);">
+        <div class="md-card-header">
+            <div class="md-card-title">
+                <span class="material-symbols-outlined text-primary">shuffle</span>
+                Trộn đề thi & Sinh mã đề phụ (Hoán vị câu hỏi & đáp án)
+            </div>
+        </div>
+        <form method="post" asp-action="TronDe" class="row g-3 align-items-end">
+            <input type="hidden" name="id" value="@Model.Id" />
+            <div class="col-sm-4 col-md-3">
+                <label class="md-label">Số lượng mã đề phụ</label>
+                <input type="number" name="soLuongMaDe" value="4" min="1" max="20" class="md-input" />
+            </div>
+            <div class="col-sm-4 col-md-3">
+                <label class="md-label">Mã đề bắt đầu</label>
+                <input type="number" name="maDeBatDau" value="101" class="md-input" />
+            </div>
+            <div class="col-sm-4 col-md-3">
+                <button type="submit" class="md-btn md-btn-primary w-100 py-2">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">autorenew</span>
+                    Thực hiện Trộn đề
+                </button>
+            </div>
+        </form>
+
+        @if (Model.MaDePhus.Any())
+        {
+            <div class="mt-3 pt-3 border-top">
+                <span class="fw-bold small me-2">Mã đề phụ hiện có:</span>
+                @foreach (var mp in Model.MaDePhus.OrderBy(x => x.MaDe))
+                {
+                    <span class="md-chip md-chip-neutral font-monospace me-1">Mã @mp.MaDe</span>
+                }
+            </div>
+        }
+    </div>
+}
+
+<!-- Card Xuất bản Gói Đề thi Niêm phong (UC17) -->
+@if (Model.MaDePhus.Any())
+{
+    <div class="md-card mb-4" style="border-left: 4px solid var(--md-sys-color-success);">
+        <div class="md-card-header">
+            <div class="md-card-title">
+                <span class="material-symbols-outlined text-success">folder_zip</span>
+                Xuất bản Gói Đề thi & Đáp án Bảo mật (Tải tệp .ZIP)
+            </div>
+        </div>
+        <form method="post" asp-action="XuatBanZip" class="row g-3 align-items-end">
+            <input type="hidden" name="id" value="@Model.Id" />
+            <div class="col-md-5">
+                <label class="md-label">Mật khẩu niêm phong in sao (tùy chọn)</label>
+                <input type="text" name="matKhauFile" value="@Model.MatKhauFile" class="md-input" placeholder="Nhập mật khẩu mã hóa gói..." />
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="md-btn md-btn-success w-100 py-2">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">cloud_download</span>
+                    Xuất bản & Tải gói .ZIP
+                </button>
+            </div>
+            @if (Model.NgayXuatBan.HasValue)
+            {
+                <div class="col-12 text-muted small mt-1">
+                    <span class="material-symbols-outlined" style="font-size: 16px; vertical-align: middle;">history</span>
+                    Đã xuất bản gần nhất lúc: @Model.NgayXuatBan.Value.ToString("dd/MM/yyyy HH:mm:ss")
+                </div>
+            }
+        </form>
+    </div>
+}
+
+<!-- Bảng chi tiết các câu hỏi trong đề gốc -->
+<div class="md-card p-0 overflow-hidden">
+    <div class="p-3 bg-light border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">Cấu trúc Câu hỏi Đề gốc (Phần I Trắc nghiệm & Phần II Tự luận)</h6>
+        <span class="badge bg-secondary">Tổng số: @Model.ChiTietDeThiGocs.Count câu</span>
+    </div>
+    <div class="table-responsive">
+        <table class="md-table">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">STT</th>
+                    <th style="width: 180px;">Phần thi</th>
+                    <th>Nội dung câu hỏi</th>
+                    <th style="width: 100px;">Điểm số</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ct in Model.ChiTietDeThiGocs.OrderBy(c => c.ThuTuCauHoi))
+                {
+                    <tr>
+                        <td class="fw-bold text-muted">Câu @ct.ThuTuCauHoi</td>
+                        <td>
+                            @if (ct.PhanThi == "TracNghiem")
+                            {
+                                <span class="md-chip md-chip-info">Phần I: Trắc nghiệm</span>
+                            }
+                            else
+                            {
+                                <span class="md-chip md-chip-success">Phần II: Tự luận</span>
+                            }
+                        </td>
+                        <td>@ct.CauHoi?.NoiDung</td>
+                        <td class="fw-bold text-primary">@ct.DiemCauHoi đ</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+

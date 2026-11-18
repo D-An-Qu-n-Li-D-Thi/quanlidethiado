@@ -1,0 +1,144 @@
+﻿@model List<DTO.DeThiGoc>
+@{
+    ViewData["Title"] = "Kho Đề thi Gốc";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1" style="color: #202124;">Kho Đề thi Gốc & Mã đề Trộn</h3>
+        <div class="text-muted">Quản lý các bộ đề thi kết thúc học phần và mã đề phụ niêm phong</div>
+    </div>
+    <a asp-action="TaoTuDong" class="md-btn md-btn-primary">
+        <span class="material-symbols-outlined">auto_awesome</span>
+        Tạo Đề thi Tự động
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="md-card text-center py-5 px-4 mb-4" style="background: linear-gradient(180deg, #ffffff 0%, #f8f9fa 100%);">
+        <div class="d-inline-flex p-3 rounded-circle mb-3" style="background-color: #f3e8fd; color: #8430ce;">
+            <span class="material-symbols-outlined" style="font-size: 56px;">description</span>
+        </div>
+        <h4 class="fw-bold text-dark mb-2">Chưa có đề thi nào trong kho lưu trữ</h4>
+        <p class="text-muted mx-auto mb-4" style="max-width: 600px; font-size: 15px; line-height: 1.6;">
+            Hệ thống Khảo thí tự động cho phép trích xuất ngẫu nhiên câu hỏi từ ngân hàng dựa trên Ma trận đề đã được Trưởng bộ môn phê duyệt, sinh các mã đề xáo trộn và lập phiếu soi đáp án chuẩn hóa.
+        </p>
+        <a asp-action="TaoTuDong" class="md-btn md-btn-primary md-btn-lg">
+            <span class="material-symbols-outlined">auto_mode</span>
+            Bắt đầu Rút Đề thi Tự động
+        </a>
+    </div>
+}
+else
+{
+    <div class="md-table-wrapper">
+        <div class="table-responsive">
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th style="width: 140px;">Mã đề gốc</th>
+                        <th>Tên bộ đề thi</th>
+                        <th>Môn học</th>
+                        <th>Hình thức</th>
+                        <th>Mã đề phụ</th>
+                        <th>Trạng thái</th>
+                        <th style="width: 180px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in Model)
+                    {
+                        <tr>
+                            <td class="fw-bold text-primary font-monospace">@d.MaDeGoc</td>
+                            <td>
+                                <div class="fw-bold">@d.TenDeThi</div>
+                                <div class="text-muted small">Thời gian: @d.ThoiGianLamBai phút | Tổng điểm: @d.TongDiem</div>
+                            </td>
+                            <td>@d.MonHoc?.TenMonHoc</td>
+                            <td>
+                                <span class="md-chip md-chip-neutral">@d.HinhThucThi</span>
+                            </td>
+                            <td>
+                                <span class="md-chip md-chip-info">
+                                    <span class="material-symbols-outlined" style="font-size: 14px;">shuffle</span>
+                                    @d.MaDePhus.Count mã đề
+                                </span>
+                            </td>
+                            <td>
+                                @if (d.TrangThai == "DaXuatBan")
+                                {
+                                    <span class="md-chip md-chip-success">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">verified</span> Đã xuất bản
+                                    </span>
+                                }
+                                else if (d.TrangThai == "Khoa")
+                                {
+                                    <span class="md-chip md-chip-warning">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">lock</span> Đã khóa gốc
+                                    </span>
+                                }
+                                else if (d.TrangThai == "LuuTru")
+                                {
+                                    <span class="md-chip md-chip-neutral">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">archive</span> Đã lưu trữ
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="md-chip md-chip-info">
+                                        <span class="material-symbols-outlined" style="font-size: 14px;">edit_document</span> Bản thảo
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@d.Id" class="md-btn md-btn-sm md-btn-outlined">
+                                    <span class="material-symbols-outlined" style="font-size: 16px;">visibility</span>
+                                    Chi tiết & Trộn đề
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- Hướng dẫn Quy chuẩn Khảo thí & In sao Niêm phong -->
+<div class="row g-4 mt-2">
+    <div class="col-md-4">
+        <div class="md-card h-100">
+            <div class="d-flex align-items-center gap-2 mb-2 text-primary fw-bold">
+                <span class="material-symbols-outlined">shuffle</span>
+                1. Thuật toán Xáo trộn Ngẫu nhiên
+            </div>
+            <div class="small text-muted" style="line-height: 1.7;">
+                Mỗi bộ đề gốc được xáo trộn câu hỏi và các phương án trả lời bằng thuật toán Fisher-Yates, đảm bảo mỗi phòng thi có nhiều mã đề khác biệt mà vẫn tương đương độ khó.
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="md-card h-100">
+            <div class="d-flex align-items-center gap-2 mb-2 text-success fw-bold">
+                <span class="material-symbols-outlined">verified</span>
+                2. Phiếu Soi Đáp án & Barem điểm
+            </div>
+            <div class="small text-muted" style="line-height: 1.7;">
+                Hệ thống tự động sinh ma trận đáp án tương ứng với từng mã đề phụ, phục vụ công tác chấm trắc nghiệm bằng máy quét hoặc chấm thủ công chính xác 100%.
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="md-card h-100">
+            <div class="d-flex align-items-center gap-2 mb-2 text-warning fw-bold">
+                <span class="material-symbols-outlined">security</span>
+                3. Đóng gói & Niêm phong Túi đề
+            </div>
+            <div class="small text-muted" style="line-height: 1.7;">
+                Đề thi sau khi in sao được bàn giao vào túi đề thi niêm phong có chữ ký xác nhận của cán bộ khảo thí và trưởng ban in sao theo đúng quy chế thi VNUF.
+            </div>
+        </div>
+    </div>
+</div>
+

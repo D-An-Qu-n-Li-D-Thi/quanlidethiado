@@ -1,0 +1,213 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Quản lý Đề thi VNUF</title>
+    <!-- Google Fonts & Material Symbols -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <!-- Bootstrap 5 Grid & Utility -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <!-- Material Design 3 System Style -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="icon" type="image/svg+xml" href="~/images/logo.svg" />
+</head>
+@{
+    var hoTen = Context.Session.GetString("HoTen");
+    var vaiTro = Context.Session.GetString("VaiTro");
+    bool isAuth = !string.IsNullOrEmpty(hoTen);
+    string vaiTroTen = vaiTro switch
+    {
+        "GV" => "Giảng viên",
+        "TBM" => "Trưởng bộ môn",
+        "CBKT" => "Cán bộ Khảo thí",
+        "Admin" => "Quản trị viên",
+        _ => "Khách"
+    };
+    string avatarInitial = !string.IsNullOrEmpty(hoTen) ? hoTen.Substring(0, 1).ToUpper() : "U";
+}
+<body class="@(!isAuth ? "no-sidebar" : "")">
+    <!-- Topbar -->
+    <header class="md-topbar">
+        <div class="md-topbar-left">
+            @if (isAuth)
+            {
+                <button class="md-icon-btn" id="mdSidebarToggle" title="Thu gọn / Mở rộng menu">
+                    <span class="material-symbols-outlined">menu</span>
+                </button>
+            }
+            <a class="md-brand" asp-controller="Home" asp-action="Index">
+                <img src="~/images/logo.svg" alt="VNUF Exam Logo" width="42" height="42" style="border-radius: 10px; display: block;" />
+                <div>
+                    <div>QUẢN LÝ ĐỀ THI</div>
+                    <span class="md-brand-subtitle">Trường Đại học Lâm nghiệp</span>
+                </div>
+            </a>
+        </div>
+
+        <div class="md-topbar-right">
+            @if (isAuth)
+            {
+                <a asp-controller="Account" asp-action="Profile" class="md-user-pill" title="Thông tin cá nhân">
+                    <div class="md-user-avatar">@avatarInitial</div>
+                    <div class="d-none d-sm-block text-start">
+                        <div style="line-height: 1.2;">@hoTen</div>
+                        <span class="md-chip md-chip-info" style="font-size: 10px; padding: 1px 6px;">@vaiTroTen</span>
+                    </div>
+                </a>
+                <a asp-controller="Account" asp-action="Logout" class="md-btn md-btn-outlined md-btn-sm" title="Đăng xuất">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">logout</span>
+                    <span class="d-none d-md-inline">Đăng xuất</span>
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Register" class="md-btn md-btn-text">Đăng ký</a>
+                <a asp-controller="Account" asp-action="Login" class="md-btn md-btn-primary">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">login</span>
+                    Đăng nhập
+                </a>
+            }
+        </div>
+    </header>
+
+    <div class="md-app-wrapper">
+        @if (isAuth)
+        {
+            <!-- Backdrop for Mobile -->
+            <div class="md-backdrop" id="mdBackdrop"></div>
+
+            <!-- Material Sidebar -->
+            <aside class="md-sidebar">
+                <div>
+                    <a asp-controller="Home" asp-action="Index" class="md-nav-item">
+                        <span class="material-symbols-outlined">dashboard</span>
+                        Bảng điều khiển
+                    </a>
+
+                    @if (vaiTro == "GV")
+                    {
+                        <div class="md-sidebar-section-title">Nhiệm vụ Giảng viên</div>
+                        <a asp-controller="CauHoi" asp-action="Index" class="md-nav-item">
+                            <span class="material-symbols-outlined">quiz</span>
+                            Ngân hàng Câu hỏi
+                        </a>
+                        <a asp-controller="CauHoi" asp-action="TaoTracNghiem" class="md-nav-item">
+                            <span class="material-symbols-outlined">add_circle</span>
+                            Soạn Trắc nghiệm
+                        </a>
+                        <a asp-controller="CauHoi" asp-action="TaoTuLuan" class="md-nav-item">
+                            <span class="material-symbols-outlined">edit_note</span>
+                            Soạn Tự luận
+                        </a>
+                        <a asp-controller="CauHoi" asp-action="Import" class="md-nav-item">
+                            <span class="material-symbols-outlined">swap_horiz</span>
+                            Nhập / Xuất câu hỏi
+                        </a>
+                        <a asp-controller="MaTran" asp-action="Index" class="md-nav-item">
+                            <span class="material-symbols-outlined">grid_view</span>
+                            Ma trận Đề thi
+                        </a>
+                    }
+                    else if (vaiTro == "TBM")
+                    {
+                        <div class="md-sidebar-section-title">Thẩm định & Quản lý Bộ môn</div>
+                        <a asp-controller="CauHoi" asp-action="Index" class="md-nav-item">
+                            <span class="material-symbols-outlined">fact_check</span>
+                            Thẩm định Câu hỏi
+                        </a>
+                        <a asp-controller="MaTran" asp-action="Index" class="md-nav-item">
+                            <span class="material-symbols-outlined">approval</span>
+                            Thẩm định Ma trận
+                        </a>
+                        <a asp-controller="MaTran" asp-action="ThongKeTienDo" class="md-nav-item">
+                            <span class="material-symbols-outlined">monitoring</span>
+                            Tiến độ Giảng viên
+                        </a>
+                    }
+                    else if (vaiTro == "CBKT")
+                    {
+                        <div class="md-sidebar-section-title">Nghiệp vụ Khảo thí</div>
+                        <a asp-controller="DeThi" asp-action="Index" class="md-nav-item">
+                            <span class="material-symbols-outlined">description</span>
+                            Kho Đề thi Gốc & Trộn
+                        </a>
+                        <a asp-controller="DeThi" asp-action="TaoTuDong" class="md-nav-item">
+                            <span class="material-symbols-outlined">auto_awesome</span>
+                            Tạo Đề tự động
+                        </a>
+                        <a asp-controller="DeThi" asp-action="DotThi" class="md-nav-item">
+                            <span class="material-symbols-outlined">event</span>
+                            Quản lý Đợt thi
+                        </a>
+                        <a asp-controller="CauHoi" asp-action="Index" class="md-nav-item">
+                            <span class="material-symbols-outlined">verified</span>
+                            Ngân hàng Đã duyệt
+                        </a>
+                        <a asp-controller="DeThi" asp-action="BaoCaoKhaoThi" class="md-nav-item">
+                            <span class="material-symbols-outlined">assessment</span>
+                            Báo cáo Khảo thí
+                        </a>
+                    }
+                    else if (vaiTro == "Admin")
+                    {
+                        <div class="md-sidebar-section-title">Quản trị Hệ thống</div>
+                        <a asp-controller="Admin" asp-action="NguoiDung" class="md-nav-item">
+                            <span class="material-symbols-outlined">group</span>
+                            Người dùng & Phân quyền
+                        </a>
+                        <a asp-controller="Admin" asp-action="DanhMuc" class="md-nav-item">
+                            <span class="material-symbols-outlined">category</span>
+                            Môn học & Phân công
+                        </a>
+                        <a asp-controller="Admin" asp-action="CauHinh" class="md-nav-item">
+                            <span class="material-symbols-outlined">settings</span>
+                            Cấu hình Tham số
+                        </a>
+                        <a asp-controller="Admin" asp-action="NhatKySaoLuu" class="md-nav-item">
+                            <span class="material-symbols-outlined">history</span>
+                            Nhật ký & Sao lưu
+                        </a>
+                    }
+                </div>
+
+                <div class="md-sidebar-footer">
+                    <a asp-controller="Account" asp-action="Profile" class="md-nav-item">
+                        <span class="material-symbols-outlined">manage_accounts</span>
+                        Tài khoản của tôi
+                    </a>
+                </div>
+            </aside>
+        }
+
+        <!-- Main Body Content -->
+        <main class="md-main">
+            @if (TempData["Success"] != null)
+            {
+                <div class="md-alert md-alert-success md-alert-auto-dismiss">
+                    <span class="material-symbols-outlined" style="color: var(--md-sys-color-success);">check_circle</span>
+                    <div class="flex-grow-1">@TempData["Success"]</div>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="md-alert md-alert-danger md-alert-auto-dismiss">
+                    <span class="material-symbols-outlined" style="color: var(--md-sys-color-error);">error</span>
+                    <div class="flex-grow-1">@TempData["Error"]</div>
+                </div>
+            }
+
+            @RenderBody()
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

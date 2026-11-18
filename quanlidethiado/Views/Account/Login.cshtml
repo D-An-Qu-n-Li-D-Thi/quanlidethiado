@@ -1,0 +1,174 @@
+﻿@{
+    ViewData["Title"] = "Đăng nhập hệ thống";
+}
+
+<div class="container py-3 py-lg-4 login-container-wrapper">
+    <div class="row g-4 align-items-stretch justify-content-center">
+        <!-- Cột Trái: Giới thiệu tiện ích hệ thống (Hiệu ứng chuyển động & Tối giản chữ) -->
+        <div class="col-lg-7 col-xl-7 d-flex login-animate-left">
+            <div class="md-card p-4 p-md-5 w-100 d-flex flex-column justify-content-between text-white login-intro-card">
+                <!-- Glowing background dynamic orbs -->
+                <div class="login-bg-orb login-bg-orb-1"></div>
+                <div class="login-bg-orb login-bg-orb-2"></div>
+                <div class="login-bg-orb login-bg-orb-3"></div>
+
+                <div class="login-intro-content">
+                    <!-- Brand & Header -->
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <img src="~/images/logo.svg" alt="VNUF Exam Logo" width="56" height="56" class="login-floating-logo rounded-3 shadow" />
+                        <div>
+                            <span class="badge bg-white bg-opacity-20 text-white px-3 py-1 rounded-pill fw-bold text-uppercase" style="letter-spacing: 0.8px; font-size: 11px;">
+                                Trường Đại học Lâm nghiệp (VNUF)
+                            </span>
+                            <h4 class="mb-0 fw-bold mt-1 text-white" style="letter-spacing: -0.3px;">Hệ thống Khảo thí Chuẩn hóa</h4>
+                        </div>
+                    </div>
+
+                    <p class="text-white text-opacity-90 mb-3" style="font-size: 14.5px; line-height: 1.5;">
+                        Nền tảng số hóa ngân hàng câu hỏi & tổ chức kỳ thi tự động, chuẩn hóa và bảo mật.
+                    </p>
+
+                    <!-- Quick Highlight Pills -->
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        <span class="login-pill-badge">
+                            <span class="material-symbols-outlined" style="font-size: 16px; color: #8ab4f8;">bolt</span>
+                            Rút đề tự động
+                        </span>
+                        <span class="login-pill-badge">
+                            <span class="material-symbols-outlined" style="font-size: 16px; color: #81c995;">security</span>
+                            Mã hóa PBKDF2
+                        </span>
+                        <span class="login-pill-badge">
+                            <span class="material-symbols-outlined" style="font-size: 16px; color: #fdd663;">shuffle</span>
+                            Xáo trộn mã đề
+                        </span>
+                    </div>
+
+                    <!-- 4 Tiện ích cốt lõi (Gọn gàng, tối giản chữ, hiệu ứng chuyển động tương tác) -->
+                    <div class="login-feature-grid">
+                        <!-- Tiện ích 1 -->
+                        <div class="login-feature-item">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div class="login-feature-icon text-primary">
+                                    <span class="material-symbols-outlined" style="font-size: 22px;">quiz</span>
+                                </div>
+                                <span class="badge bg-white bg-opacity-20 text-white rounded-pill" style="font-size: 11px;">Excel & CSV</span>
+                            </div>
+                            <div class="fw-bold text-white fs-6">Ngân hàng Câu hỏi</div>
+                            <div class="text-white text-opacity-80 small mt-1" style="font-size: 12.5px; line-height: 1.35;">
+                                Trắc nghiệm & tự luận chuẩn hóa kèm barem chấm chi tiết.
+                            </div>
+                        </div>
+
+                        <!-- Tiện ích 2 -->
+                        <div class="login-feature-item">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div class="login-feature-icon text-success">
+                                    <span class="material-symbols-outlined" style="font-size: 22px;">verified</span>
+                                </div>
+                                <span class="badge bg-white bg-opacity-20 text-white rounded-pill" style="font-size: 11px;">Chuẩn ma trận</span>
+                            </div>
+                            <div class="fw-bold text-white fs-6">Thẩm định Ma trận</div>
+                            <div class="text-white text-opacity-80 small mt-1" style="font-size: 12.5px; line-height: 1.35;">
+                                Phê duyệt chuyên môn & cấu trúc định lượng Dễ - TB - Khó.
+                            </div>
+                        </div>
+
+                        <!-- Tiện ích 3 -->
+                        <div class="login-feature-item">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div class="login-feature-icon text-warning">
+                                    <span class="material-symbols-outlined" style="font-size: 22px;">shuffle</span>
+                                </div>
+                                <span class="badge bg-white bg-opacity-20 text-white rounded-pill" style="font-size: 11px;">Không trùng</span>
+                            </div>
+                            <div class="fw-bold text-white fs-6">Rút Đề Tự động</div>
+                            <div class="text-white text-opacity-80 small mt-1" style="font-size: 12.5px; line-height: 1.35;">
+                                Rút ngẫu nhiên, tự xáo câu hỏi & sinh nhiều mã đề kèm đáp án.
+                            </div>
+                        </div>
+
+                        <!-- Tiện ích 4 -->
+                        <div class="login-feature-item">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div class="login-feature-icon text-danger">
+                                    <span class="material-symbols-outlined" style="font-size: 22px;">shield_lock</span>
+                                </div>
+                                <span class="badge bg-white bg-opacity-20 text-white rounded-pill" style="font-size: 11px;">Kiểm toán</span>
+                            </div>
+                            <div class="fw-bold text-white fs-6">Bảo mật Toàn trình</div>
+                            <div class="text-white text-opacity-80 small mt-1" style="font-size: 12.5px; line-height: 1.35;">
+                                Chống tấn công dò mật khẩu & lưu vết truy cập hệ thống.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer của Intro -->
+                <div class="pt-3 mt-4 border-top border-white border-opacity-25 d-flex align-items-center justify-content-between flex-wrap gap-2 text-white-50 small login-intro-content">
+                    <div>© 2026 Trường Đại học Lâm nghiệp (VNUF)</div>
+                    <div class="d-flex align-items-center gap-1 text-white">
+                        <span class="material-symbols-outlined text-warning" style="font-size: 16px;">verified_user</span>
+                        Phân hệ Khảo thí Niêm phong
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột Phải: Form Đăng nhập -->
+        <div class="col-lg-5 col-xl-5 d-flex login-animate-right">
+            <div class="md-card p-4 p-md-5 w-100 d-flex flex-column justify-content-between login-form-card">
+                <div>
+                    <div class="text-center mb-4">
+                        <img src="~/images/logo.svg" alt="VNUF Exam Logo" width="60" height="60" class="mx-auto mb-2 d-block login-floating-logo rounded-3 shadow-sm" />
+                        <h4 class="fw-bold mb-1" style="color: #202124;">Đăng nhập</h4>
+                        <p class="text-muted small">Cổng thông tin Khảo thí dành cho Cán bộ & Giảng viên</p>
+                    </div>
+
+                    @if (ViewBag.Error != null)
+                    {
+                        <div class="md-alert md-alert-danger mb-3">
+                            <span class="material-symbols-outlined" style="color: var(--md-sys-color-error); font-size: 20px;">error</span>
+                            <div class="small">@ViewBag.Error</div>
+                        </div>
+                    }
+
+                    <form method="post" asp-action="Login">
+                        <div class="md-form-group">
+                            <label class="md-label fw-bold">Tên đăng nhập</label>
+                            <input type="text" id="tenDangNhap" name="tenDangNhap" class="md-input" placeholder="Nhập tên tài khoản..." required autofocus />
+                        </div>
+
+                        <div class="md-form-group">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="md-label fw-bold mb-0">Mật khẩu</label>
+                                <a asp-action="ForgotPassword" class="small text-primary text-decoration-none">Quên mật khẩu?</a>
+                            </div>
+                            <input type="password" id="matKhau" name="matKhau" class="md-input" placeholder="Nhập mật khẩu..." required />
+                        </div>
+
+                        <button type="submit" class="md-btn md-btn-primary w-100 py-2 mt-3 fs-6 login-btn-animated">
+                            <span class="material-symbols-outlined" style="font-size: 20px;">login</span>
+                            Đăng nhập hệ thống
+                        </button>
+                    </form>
+
+                    <!-- Quy định an toàn tối giản -->
+                    <div class="p-3 rounded-3 bg-light border mt-4 text-muted small">
+                        <div class="d-flex align-items-center gap-2 mb-1 fw-bold text-dark">
+                            <span class="material-symbols-outlined text-primary" style="font-size: 18px;">shield</span>
+                            Quy định An toàn & Bảo mật
+                        </div>
+                        <div style="line-height: 1.4;">
+                            Tự động tạm khóa <strong>10 phút</strong> nếu nhập sai mật khẩu quá 5 lần. Mọi truy cập đều được lưu vết kiểm toán.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center mt-4 pt-3 border-top text-muted small">
+                    Chưa có tài khoản? <a asp-action="Register" class="fw-bold text-primary text-decoration-none">Gửi yêu cầu Đăng ký</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
