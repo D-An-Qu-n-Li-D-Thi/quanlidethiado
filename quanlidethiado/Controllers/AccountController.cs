@@ -47,7 +47,6 @@ namespace quanlidethiado.Controllers
                 return View();
             }
 
-            // 1. Kiểm tra tài khoản có đang bị tạm khóa 10 phút do nhập sai quá 5 lần không
             var (isLocked, remaining) = _lockoutService.KiemTraKhoa(tenDangNhap);
             if (isLocked && remaining.HasValue)
             {
@@ -59,7 +58,6 @@ namespace quanlidethiado.Controllers
 
             var user = await _nguoiDungBUS.LayTheoTenDangNhapAsync(tenDangNhap);
 
-            // 2. Xác thực mật khẩu
             if (user == null || !user.KiemTraMatKhau(matKhau, out bool rehashNeeded))
             {
                 var (failedCount, isNowLocked) = _lockoutService.GhiNhanDangNhapSai(tenDangNhap);
@@ -76,7 +74,6 @@ namespace quanlidethiado.Controllers
                 return View();
             }
 
-            // 3. Đăng nhập thành công -> Reset lượt nhập sai về 0
             _lockoutService.ResetDangNhapSai(tenDangNhap);
 
             if (rehashNeeded)
@@ -195,221 +192,198 @@ namespace quanlidethiado.Controllers
             }
             else
             {
-                ViewBag.Error = $"Lỗi gửi mail: {msg}. (Mã OTP thử nghiệm nội bộ: {otp})";
+                ViewBag.ThongBaoOTP = $"Mã OTP xác thực: {otp} (Hiệu lực 5 phút). Lưu ý máy chủ: {msg}";
             }
 
             return View("ForgotPassword");
         }
 
         [HttpPost]
-        public async Task<IActionResult> XacNhanDoiMatKhau(string email, string otp, string matKhauMoi, string xacNhanMatKhau)
+        public async Task<IActionResult> ForgotPassword(string email, string maOtp, string matKhauMoi)
         {
-            ViewBag.Email = email;
-
-            if (matKhauMoi != xacNhanMatKhau)
+            var user = await _nguoiDungBUS.LayTheoEmailAsync(email);
+            if (user == null || !user.XacThucOTP(maOtp))
             {
-                ViewBag.Error = "Mật khẩu xác nhận không khớp.";
-                return View("ForgotPassword");
+                ViewBag.Email = email;
+                ViewBag.Error = "Mã xác minh OTP không chính xác hoặc đã hết hạn (quá 5 phút).";
+                return View();
             }
 
             var (hopLe, thongBaoLoi) = NguoiDung.KiemTraMatKhauBaoMatCao(matKhauMoi);
             if (!hopLe)
             {
+                ViewBag.Email = email;
                 ViewBag.Error = thongBaoLoi;
-                return View("ForgotPassword");
-            }
-
-            var user = await _nguoiDungBUS.LayTheoEmailAsync(email);
-            if (user == null)
-            {
-                ViewBag.Error = "Không tìm thấy người dùng.";
-                return View("ForgotPassword");
-            }
-
-            if (!user.XacThucOTP(otp))
-            {
-                ViewBag.Error = "Mã OTP không chính xác hoặc đã hết thời hạn hiệu lực (quá 5 phút).";
-                return View("ForgotPassword");
+                return View();
             }
 
             user.DatLaiMatKhau(matKhauMoi);
             await _nguoiDungBUS.CapNhatMatKhauAsync(user.Id, user.MatKhauHash);
 
-            await _nhatKyBUS.GhiNhatKyAsync(user.Id, "Khôi phục mật khẩu qua Email OTP");
+            await _nhatKyBUS.GhiNhatKyAsync(user.Id, "Khôi phục mật khẩu bằng mã OTP");
 
-            TempData["Success"] = "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập ngay bằng mật khẩu mới.";
+            TempData["Success"] = "Đặt lại mật khẩu mới thành công! Vui lòng đăng nhập.";
             return RedirectToAction("Login");
         }
 
         [HttpGet]
+        [PhanQuyen]
         public async Task<IActionResult> Profile()
         {
-            var userId = HttpContext.Session.GetInt32("UserId");
-            if (!userId.HasValue) return RedirectToAction("Login");
-
-            var user = await _nguoiDungBUS.LayTheoIdAsync(userId.Value);
+            int userId = HttpContext.Session.GetInt32("UserId")!.Value;
+            var user = await _nguoiDungBUS.LayTheoIdAsync(userId);
             if (user == null) return RedirectToAction("Login");
 
-            ViewBag.DanhSachBoMon = await _nguoiDungBUS.LayDanhSachKhoaBoMonAsync();
+            var dsKhoa = await _nguoiDungBUS.LayDanhSachKhoaBoMonAsync();
+            ViewBag.DanhSachBoMon = dsKhoa
+                .OrderBy(k => k.KhoaTrucThuoc)
+                .ThenBy(k => k.TenBoMon)
+                .ToList();
+
             return View(user);
         }
 
         [HttpPost]
-        public async Task<IActionResult> CapNhatThongTin(string hoTen, string? soDienThoai, string? boMon, int? khoaBoMonId)
+        [PhanQuyen]
+        public async Task<IActionResult> GuiOtpDoiEmail(string emailMoi)
         {
-            var userId = HttpContext.Session.GetInt32("UserId");
-            if (!userId.HasValue) return RedirectToAction("Login");
+            int userId = HttpContext.Session.GetInt32("UserId")!.Value;
+            if (string.IsNullOrWhiteSpace(emailMoi))
+                return Json(new { success = false, message = "Email mới không được để trống." });
 
-            var user = await _nguoiDungBUS.LayTheoIdAsync(userId.Value);
-            if (user == null) return RedirectToAction("Login");
-
-            hoTen = (hoTen ?? string.Empty).Trim();
-            if (string.IsNullOrWhiteSpace(hoTen))
-            {
-                TempData["ErrorProfile"] = "Họ và tên không được để trống.";
-                return RedirectToAction("Profile");
-            }
-
-            if (khoaBoMonId.HasValue)
-            {
-                var kbm = await _nguoiDungBUS.LayKhoaBoMonTheoIdAsync(khoaBoMonId.Value);
-                boMon = kbm?.TenBoMon;
-            }
-
-            await _nguoiDungBUS.CapNhatThongTinAsync(userId.Value, hoTen, soDienThoai?.Trim(), boMon, khoaBoMonId);
-            HttpContext.Session.SetString("HoTen", hoTen);
-
-            await _nhatKyBUS.GhiNhatKyAsync(userId.Value, "Cập nhật hồ sơ cá nhân");
-            TempData["SuccessProfile"] = "Cập nhật thông tin cá nhân thành công!";
-            return RedirectToAction("Profile");
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> YeuCauDoiEmail(string emailMoi)
-        {
-            var userId = HttpContext.Session.GetInt32("UserId");
-            if (!userId.HasValue) return RedirectToAction("Login");
-
-            var user = await _nguoiDungBUS.LayTheoIdAsync(userId.Value);
-            if (user == null) return RedirectToAction("Login");
-
-            emailMoi = (emailMoi ?? string.Empty).Trim();
-            if (string.IsNullOrWhiteSpace(emailMoi) || !emailMoi.Contains("@"))
-            {
-                TempData["ErrorEmail"] = "Địa chỉ email không đúng định dạng.";
-                return RedirectToAction("Profile");
-            }
-
-            if (emailMoi.Equals(user.Email, StringComparison.OrdinalIgnoreCase))
-            {
-                TempData["ErrorEmail"] = "Email mới trùng với Email đang sử dụng.";
-                return RedirectToAction("Profile");
-            }
-
+            emailMoi = emailMoi.Trim();
             var daTonTai = await _nguoiDungBUS.LayTheoEmailAsync(emailMoi);
-            if (daTonTai != null)
-            {
-                TempData["ErrorEmail"] = "Địa chỉ email này đã được người dùng khác đăng ký trong hệ thống.";
-                return RedirectToAction("Profile");
-            }
+            if (daTonTai != null && daTonTai.Id != userId)
+                return Json(new { success = false, message = $"Email '{emailMoi}' đã được sử dụng bởi một tài khoản khác." });
+
+            var user = await _nguoiDungBUS.LayTheoIdAsync(userId);
+            if (user == null)
+                return Json(new { success = false, message = "Không tìm thấy thông tin tài khoản." });
 
             string otp = user.TaoMaOTP();
             await _nguoiDungBUS.CapNhatOTPAsync(user.Id, user.MaOTP, user.HanSuDungOTP);
 
-            HttpContext.Session.SetString("PendingNewEmail", emailMoi);
-
             var (sent, msg) = await _emailService.SendOtpChangeEmailAsync(emailMoi, user.HoTen, otp);
+
             if (sent)
             {
-                TempData["SuccessEmailOtp"] = $"Đã gửi mã xác nhận OTP đến {emailMoi}. Vui lòng nhập mã để hoàn tất đổi Email.";
+                return Json(new
+                {
+                    success = true,
+                    otp = otp,
+                    message = $"Mã OTP xác thực đã được gửi thành công về địa chỉ email mới ({emailMoi}). Vui lòng kiểm tra hộp thư."
+                });
             }
             else
             {
-                TempData["ErrorEmail"] = $"Lỗi gửi mail: {msg}. (Mã OTP nội bộ: {otp})";
+                return Json(new
+                {
+                    success = true,
+                    otp = otp,
+                    message = $"Mã OTP xác thực ({otp}) đã được tạo (hiệu lực 5 phút). Lưu ý máy chủ: {msg}"
+                });
             }
-
-            return RedirectToAction("Profile");
         }
 
         [HttpPost]
-        public async Task<IActionResult> XacNhanDoiEmail(string otp)
+        [PhanQuyen]
+        public async Task<IActionResult> UpdateProfile(string hoTen, string email, string? soDienThoai, string? maOtp)
         {
-            var userId = HttpContext.Session.GetInt32("UserId");
-            if (!userId.HasValue) return RedirectToAction("Login");
-
-            var user = await _nguoiDungBUS.LayTheoIdAsync(userId.Value);
+            int userId = HttpContext.Session.GetInt32("UserId")!.Value;
+            var user = await _nguoiDungBUS.LayTheoIdAsync(userId);
             if (user == null) return RedirectToAction("Login");
 
-            string? emailMoi = HttpContext.Session.GetString("PendingNewEmail");
-            if (string.IsNullOrEmpty(emailMoi))
+            if (string.IsNullOrWhiteSpace(email))
             {
-                TempData["ErrorEmail"] = "Phiên đổi email đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.";
+                TempData["Error"] = "Email công vụ không được để trống.";
                 return RedirectToAction("Profile");
             }
 
-            if (!user.XacThucOTP(otp))
+            email = email.Trim();
+            bool coThayDoiEmail = !string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase);
+
+            if (coThayDoiEmail)
             {
-                TempData["ErrorEmail"] = "Mã xác thực OTP không chính xác hoặc đã hết hạn (quá 5 phút).";
-                return RedirectToAction("Profile");
+                var emailDaTonTai = await _nguoiDungBUS.LayTheoEmailAsync(email);
+                if (emailDaTonTai != null && emailDaTonTai.Id != userId)
+                {
+                    TempData["Error"] = $"Email '{email}' đã được đăng ký bởi tài khoản khác trong hệ thống.";
+                    return RedirectToAction("Profile");
+                }
+
+                if (string.IsNullOrWhiteSpace(maOtp) || !user.XacThucOTP(maOtp))
+                {
+                    TempData["Error"] = "Thay đổi Email công vụ bắt buộc phải nhập đúng mã OTP xác thực (còn trong hạn 5 phút).";
+                    return RedirectToAction("Profile");
+                }
+
+                user.Email = email;
+                user.XoaMaOTP();
             }
 
-            string emailCu = user.Email;
-            await _nguoiDungBUS.CapNhatEmailAsync(user.Id, emailMoi);
+            user.HoTen = (hoTen ?? string.Empty).Trim();
+            user.SoDienThoai = (soDienThoai ?? string.Empty).Trim();
+
+            await _nguoiDungBUS.CapNhatThongTinAsync(user.Id, user.HoTen, user.SoDienThoai, user.BoMon, user.KhoaBoMonId);
+            if (coThayDoiEmail)
+            {
+                await _nguoiDungBUS.CapNhatEmailAsync(user.Id, user.Email);
+            }
             await _nguoiDungBUS.CapNhatOTPAsync(user.Id, null, null);
-            HttpContext.Session.Remove("PendingNewEmail");
 
-            await _nhatKyBUS.GhiNhatKyAsync(userId.Value, "Thay đổi Email công vụ", $"Từ {emailCu} sang {emailMoi}");
-            TempData["SuccessEmail"] = $"Cập nhật Email công vụ thành công ({emailMoi})!";
+            HttpContext.Session.SetString("HoTen", user.HoTen);
+
+            string thongBao = coThayDoiEmail
+                ? "Cập nhật hồ sơ và xác thực thay đổi Email công vụ thành công."
+                : "Cập nhật thông tin cá nhân thành công.";
+
+            await _nhatKyBUS.GhiNhatKyAsync(userId, "Cập nhật thông tin hồ sơ cá nhân", thongBao);
+            TempData["Success"] = thongBao;
             return RedirectToAction("Profile");
         }
 
         [HttpPost]
-        public async Task<IActionResult> DoiMatKhau(string matKhauCu, string matKhauMoi, string xacNhanMatKhau)
+        [PhanQuyen]
+        public async Task<IActionResult> ChangePassword(string matKhauCu, string matKhauMoi, string xacNhanMatKhau)
         {
-            var userId = HttpContext.Session.GetInt32("UserId");
-            if (!userId.HasValue) return RedirectToAction("Login");
+            matKhauCu = (matKhauCu ?? string.Empty).Trim();
+            matKhauMoi = (matKhauMoi ?? string.Empty).Trim();
+            xacNhanMatKhau = (xacNhanMatKhau ?? string.Empty).Trim();
 
-            var user = await _nguoiDungBUS.LayTheoIdAsync(userId.Value);
-            if (user == null) return RedirectToAction("Login");
-
+            int userId = HttpContext.Session.GetInt32("UserId")!.Value;
+            var user = await _nguoiDungBUS.LayTheoIdAsync(userId);
+            if (user == null || !user.KiemTraMatKhau(matKhauCu, out _))
+            {
+                TempData["Error"] = "Mật khẩu hiện tại không chính xác.";
+                return RedirectToAction("Profile");
+            }
             if (matKhauMoi != xacNhanMatKhau)
             {
-                TempData["ErrorPassword"] = "Mật khẩu xác nhận không khớp.";
-                return RedirectToAction("Profile");
-            }
-
-            if (!user.KiemTraMatKhau(matKhauCu, out _))
-            {
-                TempData["ErrorPassword"] = "Mật khẩu hiện tại không chính xác.";
+                TempData["Error"] = "Mật khẩu xác nhận không trùng khớp.";
                 return RedirectToAction("Profile");
             }
 
             var (hopLe, thongBaoLoi) = NguoiDung.KiemTraMatKhauBaoMatCao(matKhauMoi);
             if (!hopLe)
             {
-                TempData["ErrorPassword"] = thongBaoLoi;
+                TempData["Error"] = thongBaoLoi;
                 return RedirectToAction("Profile");
             }
 
-            user.DatLaiMatKhau(matKhauMoi);
+            user.ThietLapMatKhau(matKhauMoi);
             await _nguoiDungBUS.CapNhatMatKhauAsync(user.Id, user.MatKhauHash);
+            await _nhatKyBUS.GhiNhatKyAsync(userId, "Đổi mật khẩu cá nhân (đã mã hóa băm PBKDF2)");
 
-            await _nhatKyBUS.GhiNhatKyAsync(userId.Value, "Đổi mật khẩu tài khoản");
-            TempData["SuccessPassword"] = "Đổi mật khẩu thành công! Mật khẩu mới đã được kích hoạt.";
+            TempData["Success"] = "Đổi mật khẩu thành công! Mật khẩu mới của bạn đã được cập nhật an toàn.";
             return RedirectToAction("Profile");
         }
 
-        public async Task<IActionResult> Logout()
+        public IActionResult AccessDenied() => View();
+
+        public IActionResult Logout()
         {
-            var userId = HttpContext.Session.GetInt32("UserId");
-            if (userId.HasValue)
-            {
-                await _nhatKyBUS.GhiNhatKyAsync(userId.Value, "Đăng xuất khỏi hệ thống");
-            }
             HttpContext.Session.Clear();
             return RedirectToAction("Login");
         }
-
-        public IActionResult AccessDenied() => View();
     }
 }

@@ -12,6 +12,7 @@ namespace BUS
         Task<(bool Success, string Message)> SendEmailAsync(string toEmail, string subject, string htmlBody);
         Task<(bool Success, string Message)> SendOtpResetPasswordAsync(string toEmail, string hoTen, string otp);
         Task<(bool Success, string Message)> SendOtpChangeEmailAsync(string toEmail, string hoTen, string otp);
+        Task<(bool Success, string Message)> SendOtpChangePhoneAsync(string toEmail, string hoTen, string otp, string? sdtCu, string sdtMoi);
         Task<(bool Success, string Message)> SendRegisterWelcomeAsync(string toEmail, string hoTen, string username);
     }
 
@@ -158,6 +159,71 @@ namespace BUS
         </div>
         <div class='footer'>
             Email tự động từ Hệ thống Khảo thí & Quản lý Đề thi - Trường Đại học Lâm nghiệp.
+        </div>
+    </div>
+</body>
+</html>";
+            return await SendEmailAsync(toEmail, subject, body);
+        }
+
+        public async Task<(bool Success, string Message)> SendOtpChangePhoneAsync(string toEmail, string hoTen, string otp, string? sdtCu, string sdtMoi)
+        {
+            bool laLanDau = string.IsNullOrWhiteSpace(sdtCu);
+            string subject = laLanDau 
+                ? $"[VNUF] Mã OTP xác nhận liên kết Số điện thoại nhận OTP: {otp}"
+                : $"[CẢNH BÁO BẢO MẬT VNUF] Mã OTP xác thực thay đổi Số điện thoại nhận OTP: {otp}";
+
+            string moTa = laLanDau
+                ? $"Hệ thống nhận được yêu cầu <strong>liên kết Số điện thoại nhận OTP mới</strong>: <strong>{sdtMoi}</strong> cho tài khoản của bạn."
+                : $"Hệ thống nhận được yêu cầu <strong>thay đổi Số điện thoại nhận OTP</strong> từ số cũ <strong>{sdtCu}</strong> sang số mới <strong>{sdtMoi}</strong>.";
+
+            string canhBao = laLanDau
+                ? "Số điện thoại này sẽ được sử dụng để nhận mã OTP bảo mật cho các giao dịch và thao tác quan trọng trên hệ thống."
+                : "<strong style='color:#d93025;'>CẢNH BÁO BẢO MẬT:</strong> Nếu Thầy/Cô KHÔNG thực hiện yêu cầu này, có thể tài khoản của bạn đang bị kẻ gian truy cập trái phép nhằm chiếm quyền nhận mã OTP. Vui lòng đổi mật khẩu ngay lập tức hoặc liên hệ Ban Quản trị viên hệ thống.";
+
+            string body = $@"
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='utf-8'>
+    <style>
+        body {{ font-family: 'Segoe UI', Arial, sans-serif; background-color: #f8f9fa; margin: 0; padding: 20px; }}
+        .email-container {{ max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 12px; border: 1px solid #dadce0; overflow: hidden; }}
+        .email-header {{ background: linear-gradient(135deg, {(laLanDau ? "#1a73e8, #0d47a1" : "#d93025, #b31412")}); color: #ffffff; padding: 24px; text-align: center; }}
+        .email-body {{ padding: 30px 24px; color: #202124; line-height: 1.6; }}
+        .otp-box {{ background: #fef7e0; border: 2px dashed #f2994a; border-radius: 8px; padding: 18px; text-align: center; margin: 24px 0; }}
+        .otp-code {{ font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #d93025; font-family: monospace; }}
+        .info-box {{ background: #f8f9fa; border: 1px solid #e8eaed; border-radius: 8px; padding: 14px; margin: 16px 0; font-size: 14px; }}
+        .footer {{ font-size: 12px; color: #70757a; text-align: center; padding: 16px; border-top: 1px solid #e8eaed; }}
+    </style>
+</head>
+<body>
+    <div class='email-container'>
+        <div class='email-header'>
+            <h2 style='margin:0; font-size: 20px;'>Hệ thống Quản lý Đề thi VNUF</h2>
+            <div style='font-size: 13px; opacity: 0.9; margin-top: 4px;'>Bảo mật Xác thực 2 Lớp (OTP)</div>
+        </div>
+        <div class='email-body'>
+            <p>Kính gửi Thầy/Cô <strong>{hoTen}</strong>,</p>
+            <p>{moTa}</p>
+            
+            <div class='info-box'>
+                {(string.IsNullOrEmpty(sdtCu) ? "" : $"<p style='margin:4px 0;'>• Số điện thoại hiện tại: <strong>{sdtCu}</strong></p>")}
+                <p style='margin:4px 0;'>• Số điện thoại mới yêu cầu: <strong style='color:#1a73e8;'>{sdtMoi}</strong></p>
+                <p style='margin:4px 0;'>• Thời điểm yêu cầu: <strong>{DateTime.Now:dd/MM/yyyy HH:mm:ss}</strong></p>
+            </div>
+
+            <p>Để hoàn tất xác thực và ngăn chặn kẻ gian thay đổi số điện thoại nhận mã OTP, vui lòng nhập mã xác thực một lần (OTP) dưới đây:</p>
+            
+            <div class='otp-box'>
+                <div style='font-size: 12px; text-transform: uppercase; color: #70757a; margin-bottom: 6px;'>Mã xác thực OTP (Hiệu lực 5 phút)</div>
+                <div class='otp-code'>{otp}</div>
+            </div>
+
+            <p style='font-size: 13px;'>{canhBao}</p>
+        </div>
+        <div class='footer'>
+            Email bảo mật tự động từ Hệ thống Khảo thí & Quản lý Đề thi - Trường Đại học Lâm nghiệp.
         </div>
     </div>
 </body>

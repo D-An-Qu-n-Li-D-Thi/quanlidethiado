@@ -1,0 +1,636 @@
+﻿@using DTO
+@{
+    ViewData["Title"] = "Thẩm định Câu hỏi Hàng loạt";
+    var dsTn = ViewBag.DanhSachTracNghiem as List<CauHoiTracNghiem> ?? new List<CauHoiTracNghiem>();
+    var dsTl = ViewBag.DanhSachTuLuan as List<CauHoiTuLuan> ?? new List<CauHoiTuLuan>();
+    var dsMonHoc = ViewBag.DanhSachMonHoc as List<MonHoc> ?? new List<MonHoc>();
+    var dsChuong = ViewBag.DanhSachChuong as List<Chuong> ?? new List<Chuong>();
+    int? monHocId = ViewBag.MonHocId as int?;
+    int? chuongId = ViewBag.ChuongId as int?;
+    string loaiCauHoi = ViewBag.LoaiCauHoi as string ?? "TatCa";
+    int tongSo = ViewBag.TongSoChoDuyet as int? ?? 0;
+
+    int stt = 1;
+}
+
+<style>
+    .sticky-action-bar {
+        position: sticky;
+        top: 70px;
+        z-index: 100;
+        background: #ffffff;
+        border: 1px solid #e0e0e0;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        border-radius: 12px;
+        padding: 14px 20px;
+        margin-bottom: 24px;
+        transition: all 0.2s ease;
+    }
+    .question-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #ffffff;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        margin-bottom: 20px;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .question-card:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+    }
+    .question-card.selected {
+        border-color: #3b82f6;
+        background-color: #f8faff;
+    }
+    .badge-mucdo-De {
+        background-color: #e6f4ea;
+        color: #137333;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+    .badge-mucdo-TB {
+        background-color: #fef7e0;
+        color: #b06000;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+    .badge-mucdo-Kho {
+        background-color: #fce8e6;
+        color: #c5221f;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+    .option-item {
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        background-color: #f8fafc;
+        font-size: 14px;
+        height: 100%;
+        display: flex;
+        align-items: center;
+    }
+    .option-item.correct {
+        background-color: #e6f4ea;
+        border-color: #34a853;
+        color: #137333;
+        font-weight: 600;
+    }
+</style>
+
+<!-- Tiêu đề trang -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <a asp-action="Index" class="btn btn-sm btn-light border text-muted" title="Quay lại Danh sách câu hỏi">
+                <span class="material-symbols-outlined align-middle fs-6">arrow_back</span>
+            </a>
+            <h4 class="fw-bold mb-0 text-dark">
+                Phiếu Thẩm định Câu hỏi Hàng loạt
+            </h4>
+        </div>
+        <div class="text-muted small mt-1">
+            Dành cho Trưởng bộ môn: Đọc duyệt toàn cảnh toàn bộ câu hỏi đang chờ phê duyệt trên một màn hình
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="md-btn md-btn-outlined">
+            <span class="material-symbols-outlined" style="font-size: 18px;">format_list_bulleted</span>
+            Xem dạng Bảng tra cứu
+        </a>
+    </div>
+</div>
+
+<!-- Bộ lọc Môn học, Chương, Loại câu hỏi -->
+<div class="md-card p-3 mb-3">
+    <form method="get" asp-action="ThamDinhHangLoat" class="row g-2 align-items-end" id="frmFilter">
+        <div class="col-md-4">
+            <label class="small text-muted mb-1 d-block fw-semibold">Môn học quản lý</label>
+            <select name="monHocId" class="md-select" onchange="document.getElementById('frmFilter').submit()">
+                <option value="">-- Tất cả Môn học phụ trách --</option>
+                @foreach (var m in dsMonHoc)
+                {
+                    if (monHocId.HasValue && monHocId.Value == m.Id)
+                    {
+                        <option value="@m.Id" selected>@m.TenMonHoc (@m.MaMonHoc)</option>
+                    }
+                    else
+                    {
+                        <option value="@m.Id">@m.TenMonHoc (@m.MaMonHoc)</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="small text-muted mb-1 d-block fw-semibold">Chương / Bài học</label>
+            <select name="chuongId" class="md-select" onchange="document.getElementById('frmFilter').submit()">
+                <option value="">-- Tất cả Chương học phần --</option>
+                @foreach (var c in dsChuong)
+                {
+                    if (chuongId.HasValue && chuongId.Value == c.Id)
+                    {
+                        <option value="@c.Id" selected>@c.TenChuong</option>
+                    }
+                    else
+                    {
+                        <option value="@c.Id">@c.TenChuong</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="small text-muted mb-1 d-block fw-semibold">Loại câu hỏi</label>
+            <select name="loaiCauHoi" class="md-select" onchange="document.getElementById('frmFilter').submit()">
+                <option value="TatCa" selected="@(loaiCauHoi == "TatCa")">Tất cả (@tongSo câu)</option>
+                <option value="TracNghiem" selected="@(loaiCauHoi == "TracNghiem")">Chỉ Trắc nghiệm (@dsTn.Count câu)</option>
+                <option value="TuLuan" selected="@(loaiCauHoi == "TuLuan")">Chỉ Tự luận (@dsTl.Count câu)</option>
+            </select>
+        </div>
+        <div class="col-md-1">
+            <a asp-action="ThamDinhHangLoat" class="md-btn md-btn-tonal w-100 py-2 text-center" title="Bỏ lọc">
+                <span class="material-symbols-outlined" style="font-size: 18px;">restart_alt</span>
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Thanh công cụ Thao tác hàng loạt dính ở trên khi cuộn (Sticky Action Bar) -->
+<div class="sticky-action-bar">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="chkSelectAll" onchange="toggleSelectAll(this)" style="cursor: pointer; width: 1.25rem; height: 1.25rem;">
+                <label class="form-check-label fw-bold ms-1" for="chkSelectAll" style="cursor: pointer;">
+                    Chọn tất cả
+                </label>
+            </div>
+            <div class="border-start ps-3 text-muted small">
+                Đã chọn: <strong id="lblCountSelected" class="text-primary fs-6">0</strong> / <span class="fw-bold">@tongSo</span> câu hỏi đang hiển thị
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <!-- Nút Phê duyệt hàng loạt -->
+            <button type="button" class="md-btn md-btn-success" id="btnApproveSelected" onclick="submitApprove()" disabled>
+                <span class="material-symbols-outlined" style="font-size: 18px;">verified</span>
+                Phê duyệt các câu đã chọn
+            </button>
+
+            <!-- Nút Từ chối hàng loạt -->
+            <button type="button" class="md-btn md-btn-danger" id="btnRejectSelected" onclick="openRejectModal()" disabled>
+                <span class="material-symbols-outlined" style="font-size: 18px;">cancel</span>
+                Từ chối & Góp ý
+            </button>
+
+            @if (tongSo > 0)
+            {
+                <!-- Nút Duyệt nhanh toàn bộ -->
+                <button type="button" class="md-btn md-btn-tonal text-success border-success" onclick="approveAllNow()">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">done_all</span>
+                    Duyệt nhanh tất cả (@tongSo)
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Form ẩn xử lý Phê duyệt hàng loạt -->
+<form method="post" asp-action="PheDuyetHangLoat" id="frmApproveBulk">
+    <input type="hidden" name="monHocId" value="@monHocId" />
+    <input type="hidden" name="chuongId" value="@chuongId" />
+    <input type="hidden" name="loaiCauHoi" value="@loaiCauHoi" />
+    <div id="hiddenApproveInputs"></div>
+</form>
+
+<!-- Modal Xác nhận Phê duyệt Hàng loạt (Pop-up giữa màn hình, bấm ra ngoài để hủy) -->
+<div class="modal fade" id="modalConfirmApprove" tabindex="-1" aria-labelledby="modalConfirmApproveLabel" aria-hidden="true" data-bs-backdrop="true" data-bs-keyboard="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0 rounded-4">
+            <div class="modal-header bg-success bg-opacity-10 border-0 pt-4 px-4 pb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="p-2 rounded-circle bg-success text-white d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        <span class="material-symbols-outlined fs-5">verified</span>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold text-success mb-0" id="modalConfirmApproveLabel">
+                            Xác nhận Phê duyệt Câu hỏi
+                        </h5>
+                        <div class="text-muted small">Thẩm định chuyên môn - Trưởng bộ môn</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body px-4 py-3">
+                <div class="fs-6 text-dark mb-2">
+                    Thầy/Cô có chắc chắn muốn phê duyệt <strong id="lblConfirmApproveCount" class="text-primary fs-5">0</strong> câu hỏi này vào <strong>Ngân hàng chính thức</strong> không?
+                </div>
+                <div class="p-3 bg-light rounded-3 text-muted small border" style="line-height: 1.6;">
+                    <span class="material-symbols-outlined align-middle fs-6 text-success me-1">check_circle</span>
+                    Các câu hỏi sau khi được phê duyệt sẽ sẵn sàng phục vụ việc lập Ma trận đề và Cán bộ Khảo thí rút trích tạo đề thi tự động.
+                </div>
+                <div class="text-muted small mt-2" style="font-size: 11px;">
+                    <span class="material-symbols-outlined align-middle" style="font-size: 14px;">info</span>
+                    Mẹo: Có thể nhấn phím <strong>ESC</strong> hoặc <strong>nhấp chuột ra ngoài hộp thoại</strong> để hủy bỏ thao tác này.
+                </div>
+            </div>
+
+            <div class="modal-footer border-0 px-4 pb-4 pt-1">
+                <button type="button" class="btn btn-light border px-4 py-2" data-bs-dismiss="modal">
+                    Hủy bỏ
+                </button>
+                <button type="button" class="btn btn-success px-4 py-2 fw-semibold shadow-sm" id="btnConfirmApproveSubmit" onclick="executeApprove()">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1">done</span>
+                    Đồng ý Phê duyệt
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nhập Ghi chú Từ chối hàng loạt -->
+<div class="modal fade" id="modalReject" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0 rounded-4">
+            <form method="post" asp-action="TuChoiHangLoat" id="frmRejectBulk">
+                <input type="hidden" name="monHocId" value="@monHocId" />
+                <input type="hidden" name="chuongId" value="@chuongId" />
+                <input type="hidden" name="loaiCauHoi" value="@loaiCauHoi" />
+                <div id="hiddenRejectInputs"></div>
+
+                <div class="modal-header bg-danger bg-opacity-10">
+                    <h5 class="modal-title text-danger fw-bold">
+                        <span class="material-symbols-outlined align-middle me-1">feedback</span>
+                        Góp ý & Từ chối thẩm định
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted mb-2">
+                        Bạn đang chuẩn bị trả lại <strong id="lblRejectCount" class="text-danger">0</strong> câu hỏi cho Giảng viên biên soạn. Vui lòng ghi rõ lý do hoặc yêu cầu chỉnh sửa:
+                    </p>
+                    <div class="mb-3">
+                        <textarea name="ghiChu" class="form-control" rows="4" placeholder="Nhập lý do chưa đạt (ví dụ: Câu hỏi sai kiến thức barem, đáp án trùng lặp, cần bổ sung giải thích...)" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy bỏ</button>
+                    <button type="submit" class="btn btn-danger">
+                        <span class="material-symbols-outlined align-middle fs-6">send</span>
+                        Gửi phản hồi Từ chối
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- KHU VỰC HIỂN THỊ DANH SÁCH TOÀN BỘ CÂU HỎI -->
+@if (tongSo == 0)
+{
+    <div class="md-card text-center py-5">
+        <span class="material-symbols-outlined text-success" style="font-size: 64px;">task_alt</span>
+        <h5 class="fw-bold mt-3 mb-1 text-dark">Tuyệt vời! Không có câu hỏi nào đang chờ thẩm định</h5>
+        <p class="text-muted small mb-0">Tất cả câu hỏi thuộc bộ môn của Thầy/Cô đã được phê duyệt hoặc chưa có câu mới được gửi lên.</p>
+        <div class="mt-4">
+            <a asp-action="Index" class="md-btn md-btn-primary">
+                <span class="material-symbols-outlined" style="font-size: 18px;">arrow_back</span>
+                Trở về Ngân hàng câu hỏi
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- 1. Danh sách Câu hỏi Trắc nghiệm -->
+    @if ((loaiCauHoi == "TatCa" || loaiCauHoi == "TracNghiem") && dsTn.Any())
+    {
+        <div class="d-flex align-items-center justify-content-between mb-3 mt-2">
+            <h5 class="fw-bold text-primary mb-0">
+                <span class="material-symbols-outlined align-middle me-1">quiz</span>
+                Phần Câu hỏi Trắc nghiệm (@dsTn.Count câu)
+            </h5>
+            <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill small">
+                Có 4 phương án lựa chọn & đáp án chuẩn
+            </span>
+        </div>
+
+        @foreach (var tn in dsTn)
+        {
+            <div class="question-card p-3 p-md-4" id="card_@tn.Id">
+                <div class="d-flex justify-content-between align-items-start gap-2 pb-2 mb-3 border-bottom">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="form-check mb-0">
+                            <input class="form-check-input chk-question" type="checkbox" value="@tn.Id" id="chk_@tn.Id" onchange="onQuestionCheckChange(this)" style="cursor: pointer; width: 1.25rem; height: 1.25rem;">
+                        </div>
+                        <span class="fw-bold fs-5 text-dark">Câu @(stt++).</span>
+                        <span class="badge bg-light text-muted border">#@tn.Id</span>
+                        <span class="badge-mucdo-@tn.MucDo">
+                            @(tn.MucDo == "De" ? "Dễ (Nhận biết)" : tn.MucDo == "TB" ? "Trung bình (Thông hiểu)" : "Khó (Vận dụng)")
+                        </span>
+                        <span class="text-muted small d-none d-md-inline">
+                            &bull; Môn: <strong>@tn.Chuong?.MonHoc?.TenMonHoc</strong> (@tn.Chuong?.TenChuong)
+                        </span>
+                    </div>
+
+                    <div class="text-end small text-muted">
+                        <div>Soạn bởi: <strong class="text-dark">@tn.NguoiTao?.HoTen</strong></div>
+                        <div style="font-size: 11px;">@tn.NgayTao.ToString("dd/MM/yyyy HH:mm")</div>
+                    </div>
+                </div>
+
+                <!-- Nội dung đề bài -->
+                <div class="fw-bold text-dark fs-6 mb-3" style="line-height: 1.6;">
+                    @tn.NoiDung
+                </div>
+
+                <!-- 4 Phương án A, B, C, D -->
+                <div class="row g-2 mb-3">
+                    @foreach (var da in tn.DapAnTracNghiems.OrderBy(d => d.ThuTuMacDinh))
+                    {
+                        char kyTu = (char)('A' + da.ThuTuMacDinh - 1);
+                        <div class="col-md-6">
+                            <div class="option-item @(da.LaDapAnDung ? "correct" : "")">
+                                <span class="badge @(da.LaDapAnDung ? "bg-success text-white" : "bg-light text-dark border") me-2">@kyTu</span>
+                                <span class="flex-grow-1">@da.NoiDungDapAn</span>
+                                @if (da.LaDapAnDung)
+                                {
+                                    <span class="material-symbols-outlined text-success ms-2 fs-5" title="Đáp án đúng chuẩn">check_circle</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Nút thao tác trực tiếp trên từng câu -->
+                <div class="d-flex justify-content-end align-items-center gap-2 pt-2 border-top">
+                    <form method="post" asp-action="ThamDinh" class="d-inline">
+                        <input type="hidden" name="id" value="@tn.Id" />
+                        <input type="hidden" name="chapNhan" value="true" />
+                        <input type="hidden" name="tab" value="TracNghiem" />
+                        <button type="submit" class="btn btn-sm btn-outline-success">
+                            <span class="material-symbols-outlined align-middle fs-6">check</span>
+                            Duyệt câu này
+                        </button>
+                    </form>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="openSingleRejectModal(@tn.Id)">
+                        <span class="material-symbols-outlined align-middle fs-6">close</span>
+                        Từ chối
+                    </button>
+                </div>
+            </div>
+        }
+    }
+
+    <!-- 2. Danh sách Câu hỏi Tự luận -->
+    @if ((loaiCauHoi == "TatCa" || loaiCauHoi == "TuLuan") && dsTl.Any())
+    {
+        <div class="d-flex align-items-center justify-content-between mb-3 mt-4">
+            <h5 class="fw-bold text-success mb-0">
+                <span class="material-symbols-outlined align-middle me-1">edit_note</span>
+                Phần Câu hỏi Tự luận (@dsTl.Count câu)
+            </h5>
+            <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill small">
+                Kèm Hướng dẫn chấm, Barem điểm & Thang điểm
+            </span>
+        </div>
+
+        @foreach (var tl in dsTl)
+        {
+            <div class="question-card p-3 p-md-4" id="card_@tl.Id">
+                <div class="d-flex justify-content-between align-items-start gap-2 pb-2 mb-3 border-bottom">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="form-check mb-0">
+                            <input class="form-check-input chk-question" type="checkbox" value="@tl.Id" id="chk_@tl.Id" onchange="onQuestionCheckChange(this)" style="cursor: pointer; width: 1.25rem; height: 1.25rem;">
+                        </div>
+                        <span class="fw-bold fs-5 text-dark">Câu @(stt++).</span>
+                        <span class="badge bg-light text-muted border">#@tl.Id</span>
+                        <span class="badge-mucdo-@tl.MucDo">
+                            @(tl.MucDo == "De" ? "Dễ (Nhận biết)" : tl.MucDo == "TB" ? "Trung bình (Thông hiểu)" : "Khó (Vận dụng)")
+                        </span>
+                        <span class="text-muted small d-none d-md-inline">
+                            &bull; Môn: <strong>@tl.Chuong?.MonHoc?.TenMonHoc</strong> (@tl.Chuong?.TenChuong)
+                        </span>
+                    </div>
+
+                    <div class="text-end small text-muted">
+                        <div>Soạn bởi: <strong class="text-dark">@tl.NguoiTao?.HoTen</strong></div>
+                        <div style="font-size: 11px;">@tl.NgayTao.ToString("dd/MM/yyyy HH:mm")</div>
+                    </div>
+                </div>
+
+                <!-- Đề bài câu hỏi -->
+                <div class="fw-bold text-dark fs-6 mb-3" style="line-height: 1.6;">
+                    @tl.NoiDung
+                </div>
+
+                <!-- Khối Hướng dẫn chấm & Barem điểm -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-7">
+                        <div class="p-3 bg-light rounded-3 border h-100">
+                            <div class="small fw-bold text-primary mb-1">
+                                <span class="material-symbols-outlined align-middle fs-6">menu_book</span>
+                                Hướng dẫn chấm & Nội dung đáp án gợi ý:
+                            </div>
+                            <div class="small text-muted" style="white-space: pre-line; line-height: 1.6;">
+                                @(string.IsNullOrEmpty(tl.DapAnTuLuan?.HuongDanCham) ? "(Chưa nhập hướng dẫn chấm)" : tl.DapAnTuLuan.HuongDanCham)
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="p-3 bg-light rounded-3 border h-100">
+                            <div class="small fw-bold text-success mb-1">
+                                <span class="material-symbols-outlined align-middle fs-6">checklist</span>
+                                Barem phân bổ điểm chi tiết:
+                            </div>
+                            <div class="small text-muted mb-2" style="white-space: pre-line; line-height: 1.6;">
+                                @(string.IsNullOrEmpty(tl.DapAnTuLuan?.ThangDiemChiTiet) ? "(Chưa phân bổ barem)" : tl.DapAnTuLuan.ThangDiemChiTiet)
+                            </div>
+                            <div class="pt-2 border-top d-flex justify-content-between align-items-center">
+                                <span class="small text-muted">Thang điểm chuẩn: <strong class="text-danger fs-6">@(tl.DapAnTuLuan?.DiemMacDinh ?? 2.0m) điểm</strong></span>
+                                <span class="small text-muted">Gợi ý: <strong>@(tl.DapAnTuLuan?.SoDongGoiY ?? 10) dòng</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nút thao tác trực tiếp trên từng câu -->
+                <div class="d-flex justify-content-end align-items-center gap-2 pt-2 border-top">
+                    <form method="post" asp-action="ThamDinh" class="d-inline">
+                        <input type="hidden" name="id" value="@tl.Id" />
+                        <input type="hidden" name="chapNhan" value="true" />
+                        <input type="hidden" name="tab" value="TuLuan" />
+                        <button type="submit" class="btn btn-sm btn-outline-success">
+                            <span class="material-symbols-outlined align-middle fs-6">check</span>
+                            Duyệt câu này
+                        </button>
+                    </form>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="openSingleRejectModal(@tl.Id)">
+                        <span class="material-symbols-outlined align-middle fs-6">close</span>
+                        Từ chối
+                    </button>
+                </div>
+            </div>
+        }
+    }
+}
+
+<!-- Modal Từ chối 1 câu đơn lẻ -->
+<div class="modal fade" id="modalSingleReject" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0 rounded-4">
+            <form method="post" asp-action="ThamDinh">
+                <input type="hidden" name="id" id="singleRejectId" value="" />
+                <input type="hidden" name="chapNhan" value="false" />
+                <input type="hidden" name="tab" value="TracNghiem" />
+
+                <div class="modal-header bg-danger bg-opacity-10">
+                    <h5 class="modal-title text-danger fw-bold">
+                        <span class="material-symbols-outlined align-middle me-1">cancel</span>
+                        Từ chối Thẩm định câu hỏi
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label small fw-bold text-dark">Lý do từ chối & Yêu cầu chỉnh sửa gửi cho Giảng viên:</label>
+                    <textarea name="ghiChu" class="form-control" rows="3" placeholder="Ghi chú góp ý cho giảng viên..." required></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-danger">Xác nhận Từ chối</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function updateSelectionState() {
+            const checkboxes = document.querySelectorAll('.chk-question');
+            let selectedCount = 0;
+            checkboxes.forEach(cb => {
+                const card = document.getElementById('card_' + cb.value);
+                if (cb.checked) {
+                    selectedCount++;
+                    if (card) card.classList.add('selected');
+                } else {
+                    if (card) card.classList.remove('selected');
+                }
+            });
+
+            document.getElementById('lblCountSelected').innerText = selectedCount;
+
+            const btnApprove = document.getElementById('btnApproveSelected');
+            const btnReject = document.getElementById('btnRejectSelected');
+
+            if (selectedCount > 0) {
+                btnApprove.removeAttribute('disabled');
+                btnReject.removeAttribute('disabled');
+            } else {
+                btnApprove.setAttribute('disabled', 'disabled');
+                btnReject.setAttribute('disabled', 'disabled');
+            }
+
+            const selectAll = document.getElementById('chkSelectAll');
+            if (checkboxes.length > 0 && selectedCount === checkboxes.length) {
+                selectAll.checked = true;
+                selectAll.indeterminate = false;
+            } else if (selectedCount > 0) {
+                selectAll.checked = false;
+                selectAll.indeterminate = true;
+            } else {
+                selectAll.checked = false;
+                selectAll.indeterminate = false;
+            }
+        }
+
+        function toggleSelectAll(masterCb) {
+            const checkboxes = document.querySelectorAll('.chk-question');
+            checkboxes.forEach(cb => {
+                cb.checked = masterCb.checked;
+            });
+            updateSelectionState();
+        }
+
+        function onQuestionCheckChange(cb) {
+            updateSelectionState();
+        }
+
+        let approveTargetIds = [];
+
+        function submitApprove() {
+            const checkboxes = document.querySelectorAll(".chk-question:checked");
+            if (checkboxes.length === 0) return;
+            approveTargetIds = Array.from(checkboxes).map(cb => cb.value);
+            document.getElementById("lblConfirmApproveCount").innerText = approveTargetIds.length;
+            const modal = new bootstrap.Modal(document.getElementById("modalConfirmApprove"));
+            modal.show();
+        }
+
+        function approveAllNow() {
+            const checkboxes = document.querySelectorAll(".chk-question");
+            if (checkboxes.length === 0) return;
+            approveTargetIds = Array.from(checkboxes).map(cb => cb.value);
+            document.getElementById("lblConfirmApproveCount").innerText = approveTargetIds.length;
+            const modal = new bootstrap.Modal(document.getElementById("modalConfirmApprove"));
+            modal.show();
+        }
+
+        function executeApprove() {
+            if (approveTargetIds.length === 0) return;
+            const container = document.getElementById("hiddenApproveInputs");
+            container.innerHTML = "";
+            approveTargetIds.forEach(id => {
+                const input = document.createElement("input");
+                input.type = "hidden";
+                input.name = "ids";
+                input.value = id;
+                container.appendChild(input);
+            });
+            const btn = document.getElementById("btnConfirmApproveSubmit");
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = "<span class=\"spinner-border spinner-border-sm me-1\"></span> Đang lưu phê duyệt...";
+            }
+            document.getElementById("frmApproveBulk").submit();
+        }
+        function openRejectModal() {
+            const checkboxes = document.querySelectorAll('.chk-question:checked');
+            if (checkboxes.length === 0) return;
+
+            document.getElementById('lblRejectCount').innerText = checkboxes.length;
+
+            const container = document.getElementById('hiddenRejectInputs');
+            container.innerHTML = '';
+            checkboxes.forEach(cb => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids';
+                input.value = cb.value;
+                container.appendChild(input);
+            });
+
+            const modal = new bootstrap.Modal(document.getElementById('modalReject'));
+            modal.show();
+        }
+
+        function openSingleRejectModal(id) {
+            document.getElementById('singleRejectId').value = id;
+            const modal = new bootstrap.Modal(document.getElementById('modalSingleReject'));
+            modal.show();
+        }
+
+        // Khởi tạo trạng thái ban đầu
+        document.addEventListener('DOMContentLoaded', function () {
+            updateSelectionState();
+        });
+    </script>
+}
+

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -506,7 +506,7 @@ namespace quanlidethiado.Controllers
                 }
             }
 
-            await _nhatKyBUS.GhiNhatKyAsync(userId, $"Phê duyệt hàng loạt {count} câu hỏi vào Ngân hàng");
+            await _nhatKyBUS.GhiNhatKyAsync(userId, $"Phê duyệt hàng loạt {count} cÃ¢u há»i vÃ o NgÃ¢n hÃ ng");
             TempData["Success"] = $"Đã phê duyệt thành công {count} câu hỏi đạt chuẩn vào Ngân hàng chính thức.";
             return RedirectToAction("Index", new { tab });
         }
@@ -625,5 +625,126 @@ namespace quanlidethiado.Controllers
             var bytes = await _cauHoiBUS.ExportRaCsvAsync(monHocId, loaiCauHoi);
             return File(bytes, "text/csv", $"NganHangCauHoi_{DateTime.Now:yyyyMMdd}.csv");
         }
+    
+        [HttpGet]
+        [PhanQuyen("TBM")]
+        public async Task<IActionResult> ThamDinhHangLoat(int? monHocId, int? chuongId, string loaiCauHoi = "TatCa")
+        {
+            int userId = HttpContext.Session.GetInt32("UserId")!.Value;
+            var monIds = await LayMonHocDuocPhanCongAsync(userId);
+            var dsMonHoc = (await _danhMucBUS.LayDanhSachMonHocAsync())
+                .Where(m => monIds.Contains(m.Id))
+                .OrderBy(m => m.TenMonHoc)
+                .ToList();
+
+            ViewBag.DanhSachMonHoc = dsMonHoc;
+
+            var dsChuong = new List<Chuong>();
+            if (monHocId.HasValue && monHocId.Value > 0)
+            {
+                dsChuong = await _danhMucBUS.LayDanhSachChuongTheoMonAsync(monHocId.Value);
+            }
+            else
+            {
+                foreach (var m in dsMonHoc)
+                {
+                    var chs = await _danhMucBUS.LayDanhSachChuongTheoMonAsync(m.Id);
+                    dsChuong.AddRange(chs);
+                }
+            }
+            ViewBag.DanhSachChuong = dsChuong;
+
+            var tatCaTn = await _cauHoiBUS.LayDanhSachTracNghiemAsync();
+            var tatCaTl = await _cauHoiBUS.LayDanhSachTuLuanAsync();
+
+            var choDuyetTn = tatCaTn
+                .Where(c => c.TrangThai == "ChoDuyet" && c.Chuong != null && monIds.Contains(c.Chuong.MonHocId))
+                .ToList();
+
+            var choDuyetTl = tatCaTl
+                .Where(c => c.TrangThai == "ChoDuyet" && c.Chuong != null && monIds.Contains(c.Chuong.MonHocId))
+                .ToList();
+
+            if (monHocId.HasValue && monHocId.Value > 0)
+            {
+                choDuyetTn = choDuyetTn.Where(c => c.Chuong!.MonHocId == monHocId.Value).ToList();
+                choDuyetTl = choDuyetTl.Where(c => c.Chuong!.MonHocId == monHocId.Value).ToList();
+            }
+
+            if (chuongId.HasValue && chuongId.Value > 0)
+            {
+                choDuyetTn = choDuyetTn.Where(c => c.ChuongId == chuongId.Value).ToList();
+                choDuyetTl = choDuyetTl.Where(c => c.ChuongId == chuongId.Value).ToList();
+            }
+
+            ViewBag.MonHocId = monHocId;
+            ViewBag.ChuongId = chuongId;
+            ViewBag.LoaiCauHoi = loaiCauHoi;
+            ViewBag.DanhSachTracNghiem = choDuyetTn;
+            ViewBag.DanhSachTuLuan = choDuyetTl;
+            ViewBag.TongSoChoDuyet = choDuyetTn.Count + choDuyetTl.Count;
+
+            return View();
+        }
+
+        [HttpPost]
+        [PhanQuyen("TBM")]
+        public async Task<IActionResult> PheDuyetHangLoat(List<int> ids, int? monHocId, int? chuongId, string loaiCauHoi = "TatCa")
+        {
+            if (ids == null || !ids.Any())
+            {
+                TempData["Error"] = "Vui lòng tick chọn ít nhất 1 câu hỏi để phê duyệt.";
+                return RedirectToAction(nameof(ThamDinhHangLoat), new { monHocId, chuongId, loaiCauHoi });
+            }
+
+            int userId = HttpContext.Session.GetInt32("UserId")!.Value;
+            var monIds = await LayMonHocDuocPhanCongAsync(userId);
+            int count = 0;
+
+            foreach (var id in ids)
+            {
+                var ch = await _cauHoiBUS.LayTheoIdAsync(id);
+                if (ch != null && ch.TrangThai == "ChoDuyet" && ch.Chuong != null && monIds.Contains(ch.Chuong.MonHocId))
+                {
+                    var (ok, _) = await _cauHoiBUS.ThamDinhCauHoiAsync(id, true, userId, "Phê duyệt thẩm định hàng loạt");
+                    if (ok) count++;
+                }
+            }
+
+            await _nhatKyBUS.GhiNhatKyAsync(userId, $"Phê duyệt thẩm định hàng loạt {count} câu hỏi vào Ngân hàng");
+            TempData["Success"] = $"Đã phê duyệt thành công {count} câu hỏi đạt chuẩn vào Ngân hàng chính thức.";
+            return RedirectToAction(nameof(ThamDinhHangLoat), new { monHocId, chuongId, loaiCauHoi });
+        }
+
+        [HttpPost]
+        [PhanQuyen("TBM")]
+        public async Task<IActionResult> TuChoiHangLoat(List<int> ids, string ghiChu, int? monHocId, int? chuongId, string loaiCauHoi = "TatCa")
+        {
+            if (ids == null || !ids.Any())
+            {
+                TempData["Error"] = "Vui lòng chọn ít nhất 1 câu hỏi để gửi phản hồi từ chối.";
+                return RedirectToAction(nameof(ThamDinhHangLoat), new { monHocId, chuongId, loaiCauHoi });
+            }
+
+            string noiDungGopY = string.IsNullOrWhiteSpace(ghiChu) ? "Chưa đạt yêu cầu thẩm định chuyên môn. Vui lòng rà soát lại." : ghiChu.Trim();
+            int userId = HttpContext.Session.GetInt32("UserId")!.Value;
+            var monIds = await LayMonHocDuocPhanCongAsync(userId);
+            int count = 0;
+
+            foreach (var id in ids)
+            {
+                var ch = await _cauHoiBUS.LayTheoIdAsync(id);
+                if (ch != null && ch.TrangThai == "ChoDuyet" && ch.Chuong != null && monIds.Contains(ch.Chuong.MonHocId))
+                {
+                    var (ok, _) = await _cauHoiBUS.ThamDinhCauHoiAsync(id, false, userId, noiDungGopY);
+                    if (ok) count++;
+                }
+            }
+
+            await _nhatKyBUS.GhiNhatKyAsync(userId, $"Từ chối thẩm định hàng loạt {count} câu hỏi", noiDungGopY);
+            TempData["Success"] = $"Đã gửi phản hồi yêu cầu chỉnh sửa cho {count} câu hỏi.";
+            return RedirectToAction(nameof(ThamDinhHangLoat), new { monHocId, chuongId, loaiCauHoi });
+        }
     }
 }
+

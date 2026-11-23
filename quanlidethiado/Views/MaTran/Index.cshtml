@@ -228,17 +228,33 @@ else
                                                                 </div>
                                                             </div>
 
+                                                            <div class="mb-3 p-2 px-3 rounded bg-primary bg-opacity-10 border border-primary border-opacity-25 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                                                <div class="d-flex align-items-center gap-2 text-primary">
+                                                                    <span class="material-symbols-outlined" style="font-size: 20px;">preview</span>
+                                                                    <div>
+                                                                        <strong class="d-block" style="font-size: 13px;">Thẩm định câu hỏi trong Ngân hàng</strong>
+                                                                        <span class="text-muted" style="font-size: 11px;">Xem trực tiếp nội dung đề bài, đáp án & barem để đánh giá chất lượng</span>
+                                                                    </div>
+                                                                </div>
+                                                                <button type="button" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 shadow-sm"
+                                                                        onclick="moModalXemCauHoi(@m.Id, null, null, null, '@m.TenMaTran.Replace("'", "\\'")')">
+                                                                    <span class="material-symbols-outlined" style="font-size: 15px;">library_books</span>
+                                                                    Xem toàn bộ câu hỏi ma trận
+                                                                </button>
+                                                            </div>
+
                                                             <label class="fw-bold text-secondary small text-uppercase mb-2">Bảng phân bổ chi tiết theo từng Chương:</label>
                                                             <div class="table-responsive bg-white rounded border mb-3">
                                                                 <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 13px;">
                                                                     <thead class="table-light">
                                                                         <tr>
                                                                             <th>Chương học phần</th>
-                                                                            <th style="width: 100px;">Hình thức</th>
-                                                                            <th style="width: 80px;">Mức độ</th>
-                                                                            <th style="width: 75px;" class="text-center">Số câu</th>
-                                                                            <th style="width: 85px;" class="text-end">Điểm/câu</th>
-                                                                            <th style="width: 90px;" class="text-end">Tổng điểm</th>
+                                                                            <th style="width: 90px;">Hình thức</th>
+                                                                            <th style="width: 70px;">Mức độ</th>
+                                                                            <th style="width: 65px;" class="text-center">Số câu</th>
+                                                                            <th style="width: 75px;" class="text-end">Điểm/câu</th>
+                                                                            <th style="width: 80px;" class="text-end">Tổng điểm</th>
+                                                                            <th style="width: 105px;" class="text-center">Ngân hàng</th>
                                                                         </tr>
                                                                     </thead>
                                                                     <tbody>
@@ -260,6 +276,13 @@ else
                                                                                 <td class="text-center fw-bold">@ct.SoLuongCau</td>
                                                                                 <td class="text-end text-muted">@ct.DiemMoiCau.ToString("0.##") đ</td>
                                                                                 <td class="text-end fw-bold text-dark">@thanhTien.ToString("0.##") đ</td>
+                                                                                <td class="text-center">
+                                                                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 d-inline-flex align-items-center gap-1" style="font-size: 11px;"
+                                                                                            onclick="moModalXemCauHoi(@m.Id, @ct.ChuongId, '@ct.LoaiCauHoi', '@ct.MucDo', '@m.TenMaTran.Replace("'", "\\'")')">
+                                                                                        <span class="material-symbols-outlined" style="font-size: 13px;">visibility</span>
+                                                                                        Xem câu
+                                                                                    </button>
+                                                                                </td>
                                                                             </tr>
                                                                         }
                                                                     </tbody>
@@ -269,6 +292,7 @@ else
                                                                             <td class="text-center text-primary">@m.TongSoCau</td>
                                                                             <td></td>
                                                                             <td class="text-end text-success">@m.TongDiem.ToString("0.##") đ</td>
+                                                                            <td></td>
                                                                         </tr>
                                                                     </tfoot>
                                                                 </table>
@@ -457,3 +481,117 @@ else
     }
 </script>
 
+
+
+<!-- Modal Thẩm định / Xem Chi tiết Ngân hàng Câu hỏi đáp ứng Ma trận -->
+<div class="modal fade" id="modalXemCauHoiMaTran" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content shadow-lg border-0">
+            <div class="modal-header bg-primary text-white py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="material-symbols-outlined fs-4">library_books</span>
+                    <div>
+                        <h6 class="modal-title fw-bold mb-0 text-white" id="tieuDeModalXemCauHoi">Ngân hàng Câu hỏi đáp ứng Ma trận</h6>
+                        <span class="small text-white-50" id="moTaModalXemCauHoi">Thẩm định nội dung đề bài, đáp án và barem chấm điểm</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3" id="vungNoiDungCauHoiMaTran">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Đang tải...</span>
+                    </div>
+                    <div class="text-muted small mt-2">Đang nạp danh sách câu hỏi từ ngân hàng...</div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3 d-flex justify-content-between align-items-center">
+                <span class="small text-muted">
+                    <span class="material-symbols-outlined align-middle fs-6 text-primary">info</span>
+                    Trưởng bộ môn đối chiếu nội dung câu hỏi trước khi đưa ra quyết định thẩm định ma trận.
+                </span>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Đóng cửa sổ câu hỏi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentMaTranId = 0;
+
+    function moModalXemCauHoi(maTranId, chuongId, loaiCauHoi, mucDo, tenMaTran) {
+        currentMaTranId = maTranId;
+        if (tenMaTran) {
+            document.getElementById('tieuDeModalXemCauHoi').innerText = 'Ngân hàng Câu hỏi: ' + tenMaTran;
+        }
+        
+        const vungChua = document.getElementById('vungNoiDungCauHoiMaTran');
+        vungChua.innerHTML = `
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Đang tải...</span>
+                </div>
+                <div class="text-muted small mt-2">Đang tải câu hỏi từ ngân hàng...</div>
+            </div>
+        `;
+
+        const modalEl = document.getElementById('modalXemCauHoiMaTran');
+        const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        bsModal.show();
+
+        let url = `/MaTran/XemCauHoiMaTran?maTranId=${maTranId}`;
+        if (chuongId) url += `&chuongId=${chuongId}`;
+        if (loaiCauHoi) url += `&loaiCauHoi=${loaiCauHoi}`;
+        if (mucDo) url += `&mucDo=${mucDo}`;
+
+        fetch(url)
+            .then(res => res.text())
+            .then(html => {
+                vungChua.innerHTML = html;
+            })
+            .catch(err => {
+                vungChua.innerHTML = `
+                    <div class="alert alert-danger mb-0">
+                        <span class="material-symbols-outlined align-middle me-1">error</span>
+                        Không thể tải danh sách câu hỏi: ${err}
+                    </div>
+                `;
+            });
+    }
+
+    function locLaiCauHoiModal(maTranId) {
+        const chuongId = document.getElementById('locChuongCauHoi')?.value || '';
+        const loaiCauHoi = document.getElementById('locLoaiCauHoi')?.value || '';
+        const mucDo = document.getElementById('locMucDoCauHoi')?.value || '';
+
+        const vungChua = document.getElementById('vungNoiDungCauHoiMaTran');
+        vungChua.innerHTML = `
+            <div class="text-center py-4">
+                <div class="spinner-border text-primary spinner-border-sm" role="status"></div>
+                <span class="text-muted small ms-2">Đang lọc danh sách câu hỏi...</span>
+            </div>
+        `;
+
+        let url = `/MaTran/XemCauHoiMaTran?maTranId=${maTranId}&chuongId=${chuongId}&loaiCauHoi=${loaiCauHoi}&mucDo=${mucDo}`;
+        fetch(url)
+            .then(res => res.text())
+            .then(html => {
+                vungChua.innerHTML = html;
+            });
+    }
+
+    function datLaiBoLocCauHoi(maTranId) {
+        moModalXemCauHoi(maTranId, null, null, null, null);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalXemCauHoi = document.getElementById('modalXemCauHoiMaTran');
+        if (modalXemCauHoi) {
+            modalXemCauHoi.addEventListener('hidden.bs.modal', function () {
+                if (document.querySelectorAll('.modal.show').length > 0) {
+                    document.body.classList.add('modal-open');
+                }
+            });
+        }
+    });
+</script>

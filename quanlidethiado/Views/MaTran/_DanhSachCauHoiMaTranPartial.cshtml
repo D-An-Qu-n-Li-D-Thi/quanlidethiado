@@ -1,0 +1,222 @@
+﻿@using DTO
+@{
+    var mt = ViewBag.MaTran as MaTranDe;
+    var dsTracNghiem = ViewBag.DsTracNghiem as List<CauHoiTracNghiem> ?? new List<CauHoiTracNghiem>();
+    var dsTuLuan = ViewBag.DsTuLuan as List<CauHoiTuLuan> ?? new List<CauHoiTuLuan>();
+    var dsChuong = ViewBag.DanhSachChuong as List<Chuong> ?? new List<Chuong>();
+
+    int? chuongId = ViewBag.ChuongId;
+    string? loaiCauHoi = ViewBag.LoaiCauHoi;
+    string? mucDo = ViewBag.MucDo;
+
+    int tongCau = dsTracNghiem.Count + dsTuLuan.Count;
+    int tongDaDuyet = dsTracNghiem.Count(x => x.TrangThai == "DaDuyet") + dsTuLuan.Count(x => x.TrangThai == "DaDuyet");
+}
+
+<div class="p-1">
+    <!-- Header tóm tắt ngân hàng câu hỏi -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center p-3 mb-3 rounded-3 bg-light border">
+        <div>
+            <div class="fw-bold text-dark fs-6 d-flex align-items-center gap-2">
+                <span class="material-symbols-outlined text-primary">source</span>
+                Ngân hàng câu hỏi Môn: <span class="text-primary">@(mt?.MonHoc?.TenMonHoc ?? "Môn học")</span>
+            </div>
+            <div class="small text-muted mt-1">
+                Ứng với Ma trận: <strong>@(mt?.TenMaTran)</strong> (Yêu cầu ma trận: <strong>@(mt?.TongSoCau)</strong> câu / Thang điểm: <strong>@(mt?.TongDiem)</strong> đ)
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-2 mt-sm-0">
+            <div class="px-3 py-1 bg-white rounded border text-center">
+                <div class="small text-muted" style="font-size: 11px;">Hiện có trong NH</div>
+                <strong class="text-dark fs-6">@tongCau câu</strong>
+            </div>
+            <div class="px-3 py-1 bg-white rounded border text-center">
+                <div class="small text-muted" style="font-size: 11px;">Đã phê duyệt</div>
+                <strong class="text-success fs-6">@tongDaDuyet câu</strong>
+            </div>
+            <div class="px-3 py-1 bg-white rounded border text-center">
+                <div class="small text-muted" style="font-size: 11px;">Độ đáp ứng</div>
+                <strong class="@(tongDaDuyet >= (mt?.TongSoCau ?? 0) ? "text-success" : "text-danger") fs-6">
+                    @(tongDaDuyet >= (mt?.TongSoCau ?? 0) ? "Đủ sinh đề" : "Cần thêm câu")
+                </strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thanh Lọc Câu Hỏi Nhanh -->
+    <div class="row g-2 align-items-center mb-3 p-2 bg-white rounded border">
+        <div class="col-md-4">
+            <select class="form-select form-select-sm" id="locChuongCauHoi" onchange="locLaiCauHoiModal(@(mt?.Id ?? 0))">
+                <option value="">-- Tất cả các chương --</option>
+                @foreach (var c in dsChuong)
+                {
+                    <option value="@c.Id" selected="@(chuongId == c.Id)">@c.TenChuong</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select class="form-select form-select-sm" id="locLoaiCauHoi" onchange="locLaiCauHoiModal(@(mt?.Id ?? 0))">
+                <option value="" selected="@(string.IsNullOrEmpty(loaiCauHoi))">-- Cả Trắc nghiệm & Tự luận --</option>
+                <option value="TracNghiem" selected="@(loaiCauHoi == "TracNghiem")">Chỉ xem Trắc nghiệm (@dsTracNghiem.Count)</option>
+                <option value="TuLuan" selected="@(loaiCauHoi == "TuLuan")">Chỉ xem Tự luận (@dsTuLuan.Count)</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select class="form-select form-select-sm" id="locMucDoCauHoi" onchange="locLaiCauHoiModal(@(mt?.Id ?? 0))">
+                <option value="" selected="@(string.IsNullOrEmpty(mucDo))">-- Mọi mức độ nhận thức --</option>
+                <option value="De" selected="@(mucDo == "De")">Dễ (Nhận biết)</option>
+                <option value="TB" selected="@(mucDo == "TB")">Trung bình (Thông hiểu)</option>
+                <option value="Kho" selected="@(mucDo == "Kho")">Khó (Vận dụng / Vận dụng cao)</option>
+            </select>
+        </div>
+        <div class="col-md-2 text-end">
+            <button type="button" class="btn btn-sm btn-outline-secondary w-100" onclick="datLaiBoLocCauHoi(@(mt?.Id ?? 0))">
+                <span class="material-symbols-outlined align-middle" style="font-size: 14px;">restart_alt</span> Đặt lại
+            </button>
+        </div>
+    </div>
+
+    @if (tongCau == 0)
+    {
+        <div class="text-center py-5 bg-white rounded border">
+            <span class="material-symbols-outlined text-muted" style="font-size: 48px;">find_in_page</span>
+            <div class="fw-bold text-dark mt-2">Chưa có câu hỏi nào trong tiêu chí lọc này</div>
+            <div class="small text-muted">Vui lòng chọn tiêu chí lọc khác hoặc giảng viên cần biên soạn thêm câu hỏi cho môn học này.</div>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3" style="max-height: 60vh; overflow-y: auto; padding-right: 6px;">
+            <!-- DANH SÁCH CÂU HỎI TRẮC NGHIỆM -->
+            @foreach (var q in dsTracNghiem)
+            {
+                <div class="card border shadow-sm">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center py-2 px-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-primary">Trắc nghiệm</span>
+                            <span class="badge @(q.MucDo == "De" ? "bg-success bg-opacity-75" : q.MucDo == "TB" ? "bg-warning text-dark" : "bg-danger bg-opacity-75")">
+                                @(q.MucDo == "De" ? "Dễ" : q.MucDo == "TB" ? "Trung bình" : "Khó")
+                            </span>
+                            <span class="text-muted small fw-bold">#@q.Id</span>
+                            <span class="small text-secondary">@(q.Chuong?.TenChuong ?? $"Chương {q.ChuongId}")</span>
+                        </div>
+                        <div>
+                            @if (q.TrangThai == "DaDuyet")
+                            {
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">
+                                    <span class="material-symbols-outlined align-middle" style="font-size: 12px;">check_circle</span> Đã duyệt
+                                </span>
+                            }
+                            else if (q.TrangThai == "ChoDuyet")
+                            {
+                                <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25">
+                                    <span class="material-symbols-outlined align-middle" style="font-size: 12px;">schedule</span> Chờ duyệt
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary border">Bản nháp</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="fw-bold text-dark mb-2" style="font-size: 14px; line-height: 1.5;">
+                            @q.NoiDung
+                        </div>
+
+                        <!-- 4 Đáp án trắc nghiệm -->
+                        <div class="row g-2 mt-1">
+                            @if (q.DapAnTracNghiems != null && q.DapAnTracNghiems.Any())
+                            {
+                                @foreach (var ans in q.DapAnTracNghiems)
+                                {
+                                    string nhanDan = ans.ThuTuMacDinh switch { 1 => "A", 2 => "B", 3 => "C", 4 => "D", _ => "?" };
+                                    bool isDung = ans.LaDapAnDung;
+                                    <div class="col-md-6">
+                                        <div class="p-2 rounded border @(isDung ? "bg-success bg-opacity-10 border-success" : "bg-light") d-flex align-items-start gap-2" style="font-size: 13px;">
+                                            <strong class="@(isDung ? "text-success" : "text-muted")">@nhanDan.</strong>
+                                            <span class="flex-grow-1 @(isDung ? "fw-bold text-success" : "text-dark")">@ans.NoiDungDapAn</span>
+                                            @if (isDung)
+                                            {
+                                                <span class="badge bg-success" style="font-size: 10px;">ĐÁP ÁN ĐÚNG</span>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="text-muted small fst-italic">Chưa có danh sách đáp án chi tiết.</div>
+                            }
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white border-top py-1 px-3 d-flex justify-content-between align-items-center text-muted" style="font-size: 11px;">
+                        <span>Người soạn: <strong>@(q.NguoiTao?.HoTen ?? "Giảng viên")</strong> (@q.NgayTao.ToString("dd/MM/yyyy HH:mm"))</span>
+                        <span>Môn: @(q.Chuong?.MonHoc?.TenMonHoc ?? mt?.MonHoc?.TenMonHoc)</span>
+                    </div>
+                </div>
+            }
+
+            <!-- DANH SÁCH CÂU HỎI TỰ LUẬN -->
+            @foreach (var q in dsTuLuan)
+            {
+                <div class="card border shadow-sm">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center py-2 px-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-success">Tự luận</span>
+                            <span class="badge @(q.MucDo == "De" ? "bg-success bg-opacity-75" : q.MucDo == "TB" ? "bg-warning text-dark" : "bg-danger bg-opacity-75")">
+                                @(q.MucDo == "De" ? "Dễ" : q.MucDo == "TB" ? "Trung bình" : "Khó")
+                            </span>
+                            <span class="text-muted small fw-bold">#@q.Id</span>
+                            <span class="small text-secondary">@(q.Chuong?.TenChuong ?? $"Chương {q.ChuongId}")</span>
+                        </div>
+                        <div>
+                            @if (q.TrangThai == "DaDuyet")
+                            {
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">
+                                    <span class="material-symbols-outlined align-middle" style="font-size: 12px;">check_circle</span> Đã duyệt
+                                </span>
+                            }
+                            else if (q.TrangThai == "ChoDuyet")
+                            {
+                                <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25">
+                                    <span class="material-symbols-outlined align-middle" style="font-size: 12px;">schedule</span> Chờ duyệt
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary border">Bản nháp</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="fw-bold text-dark mb-2" style="font-size: 14px; line-height: 1.5;">
+                            @q.NoiDung
+                        </div>
+
+                        <!-- Hướng dẫn chấm & Barem điểm -->
+                        <div class="p-2 rounded bg-light border mb-2" style="font-size: 13px;">
+                            <div class="fw-bold text-primary mb-1 d-flex align-items-center gap-1">
+                                <span class="material-symbols-outlined" style="font-size: 15px;">assignment</span>
+                                Hướng dẫn chấm & Nội dung đáp án gợi ý:
+                            </div>
+                            <div class="text-secondary" style="white-space: pre-line;">@(q.DapAnTuLuan?.HuongDanCham ?? "Chưa có hướng dẫn chấm.")</div>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(q.DapAnTuLuan?.ThangDiemChiTiet))
+                        {
+                            <div class="p-2 rounded bg-white border" style="font-size: 12px;">
+                                <strong class="text-success d-block mb-1">Barem phân bổ điểm chi tiết:</strong>
+                                <div class="text-muted" style="white-space: pre-line;">@q.DapAnTuLuan.ThangDiemChiTiet</div>
+                            </div>
+                        }
+                    </div>
+                    <div class="card-footer bg-white border-top py-1 px-3 d-flex justify-content-between align-items-center text-muted" style="font-size: 11px;">
+                        <span>Người soạn: <strong>@(q.NguoiTao?.HoTen ?? "Giảng viên")</strong> (@q.NgayTao.ToString("dd/MM/yyyy HH:mm"))</span>
+                        <span>Thang điểm chuẩn: <strong>@(q.DapAnTuLuan?.DiemMacDinh.ToString("0.##") ?? "0") điểm</strong></span>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

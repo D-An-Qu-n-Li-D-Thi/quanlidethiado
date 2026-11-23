@@ -3,12 +3,44 @@
     ViewData["Title"] = "Cấu hình Ma trận đề thi";
     var dsMon = ViewBag.DanhSachMonHoc as List<MonHoc> ?? new List<MonHoc>();
     var dsChuong = ViewBag.DanhSachChuong as List<Chuong> ?? new List<Chuong>();
-    int monHocId = ViewBag.MonHocId ?? (dsMon.FirstOrDefault()?.Id ?? 1);
+    int monHocId = ViewBag.MonHocId ?? (dsMon.FirstOrDefault()?.Id ?? 0);
+    var thongKeMap = ViewBag.ThongKeCauHoi as Dictionary<string, int> ?? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+    var monDangChon = dsMon.FirstOrDefault(m => m.Id == monHocId);
 }
+
+<style>
+    .stat-badge {
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 12px;
+    }
+    .stat-zero {
+        color: #94a3b8;
+        background-color: #f1f5f9;
+    }
+    .stat-has {
+        color: #0f766e;
+        background-color: #ccfbf1;
+        font-weight: 700;
+    }
+    .sticky-summary-bar {
+        position: sticky;
+        bottom: 16px;
+        z-index: 99;
+        background: #ffffff;
+        border: 2px solid #3b82f6;
+        box-shadow: 0 10px 25px rgba(59, 130, 246, 0.15);
+        border-radius: 12px;
+        padding: 12px 20px;
+        transition: all 0.2s ease;
+    }
+</style>
 
 <div class="row justify-content-center">
     <div class="col-xl-11">
-        <div class="md-card">
+        <div class="md-card mb-4">
             <div class="md-card-header">
                 <div class="md-card-title">
                     <span class="material-symbols-outlined text-primary">grid_view</span>
@@ -20,11 +52,11 @@
             </div>
 
             <!-- Bước 1: Chọn môn học -->
-            <form method="get" asp-action="Create" class="mb-4 p-3 bg-light rounded border">
-                <label class="md-label fw-bold">Bước 1: Chọn Môn học để tải danh mục Chương</label>
+            <form method="get" asp-action="Create" class="mb-4 p-3 bg-light rounded border" id="frmChonMon">
                 <div class="row g-2 align-items-center">
-                    <div class="col-md-6">
-                        <select name="monHocId" class="md-select" onchange="this.form.submit()">
+                    <div class="col-md-5">
+                        <label class="md-label fw-bold mb-1">Bước 1: Chọn Môn học phụ trách</label>
+                        <select name="monHocId" class="md-select" onchange="document.getElementById('frmChonMon').submit()">
                             @foreach (var m in dsMon)
                             {
                                 if (m.Id == monHocId)
@@ -38,15 +70,105 @@
                             }
                         </select>
                     </div>
-                    <div class="col-md-6 text-muted small">
-                        Hệ thống sẽ tải toàn bộ các chương học phần của môn này xuống bảng phân bổ bên dưới.
+                    <div class="col-md-7 text-muted small mt-md-4">
+                        <span class="material-symbols-outlined align-middle fs-6 text-primary me-1">info</span>
+                        Hệ thống tự động thống kê số lượng câu hỏi <strong>ĐÃ DUYỆT</strong> của từng chương để Thầy/Cô phân bổ chính xác, tránh thiếu câu khi sinh đề.
                     </div>
                 </div>
             </form>
 
-            <!-- Bước 2 & 3: Thông số chung & Bảng phân bổ -->
-            <form method="post" asp-action="Create">
+            <!-- BẢNG THỐNG KÊ TỔNG QUAN NGÂN HÀNG CÂU HỎI ĐÃ DUYỆT CỦA MÔN HỌC -->
+            <div class="mb-4 p-3 rounded-3 border" style="background-color: #f8fafc;">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="fw-bold text-dark">
+                        <span class="material-symbols-outlined align-middle text-success me-1">analytics</span>
+                        Thống kê Ngân hàng Câu hỏi ĐÃ DUYỆT của môn: <span class="text-primary">@(monDangChon?.TenMonHoc ?? "Chưa chọn môn")</span>
+                    </div>
+                    <span class="small text-muted">
+                        Chỉ các câu hỏi ở trạng thái <strong>Đã duyệt</strong> mới hợp lệ để đưa vào ma trận và sinh đề thi.
+                    </span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle text-center bg-white mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th rowspan="2" class="text-start" style="width: 28%;">Chương học phần</th>
+                                <th colspan="4" class="text-primary border-bottom-0">Câu hỏi Trắc nghiệm (TN)</th>
+                                <th colspan="4" class="text-success border-bottom-0">Câu hỏi Tự luận (TL)</th>
+                                <th rowspan="2" class="text-danger fw-bold" style="width: 10%;">Tổng số câu</th>
+                            </tr>
+                            <tr>
+                                <th style="width: 7%;">Dễ</th>
+                                <th style="width: 7%;">TB</th>
+                                <th style="width: 7%;">Khó</th>
+                                <th style="width: 8%;" class="fw-bold bg-primary bg-opacity-10">Tổng TN</th>
+                                <th style="width: 7%;">Dễ</th>
+                                <th style="width: 7%;">TB</th>
+                                <th style="width: 7%;">Khó</th>
+                                <th style="width: 8%;" class="fw-bold bg-success bg-opacity-10">Tổng TL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                int tongAllTnDe = 0, tongAllTnTb = 0, tongAllTnKho = 0;
+                                int tongAllTlDe = 0, tongAllTlTb = 0, tongAllTlKho = 0;
+                            }
+                            @foreach (var c in dsChuong)
+                            {
+                                int tnDe = thongKeMap.GetValueOrDefault($"{c.Id}_TracNghiem_De", 0);
+                                int tnTb = thongKeMap.GetValueOrDefault($"{c.Id}_TracNghiem_TB", 0);
+                                int tnKho = thongKeMap.GetValueOrDefault($"{c.Id}_TracNghiem_Kho", 0);
+                                int tongTnChuong = tnDe + tnTb + tnKho;
+
+                                int tlDe = thongKeMap.GetValueOrDefault($"{c.Id}_TuLuan_De", 0);
+                                int tlTb = thongKeMap.GetValueOrDefault($"{c.Id}_TuLuan_TB", 0);
+                                int tlKho = thongKeMap.GetValueOrDefault($"{c.Id}_TuLuan_Kho", 0);
+                                int tongTlChuong = tlDe + tlTb + tlKho;
+
+                                int tongChuong = tongTnChuong + tongTlChuong;
+
+                                tongAllTnDe += tnDe;
+                                tongAllTnTb += tnTb;
+                                tongAllTnKho += tnKho;
+                                tongAllTlDe += tlDe;
+                                tongAllTlTb += tlTb;
+                                tongAllTlKho += tlKho;
+
+                                <tr>
+                                    <td class="text-start fw-semibold text-dark">@c.TenChuong</td>
+                                    <td><span class="stat-badge @(tnDe > 0 ? "stat-has" : "stat-zero")">@tnDe</span></td>
+                                    <td><span class="stat-badge @(tnTb > 0 ? "stat-has" : "stat-zero")">@tnTb</span></td>
+                                    <td><span class="stat-badge @(tnKho > 0 ? "stat-has" : "stat-zero")">@tnKho</span></td>
+                                    <td class="fw-bold text-primary bg-light">@tongTnChuong</td>
+                                    <td><span class="stat-badge @(tlDe > 0 ? "stat-has" : "stat-zero")">@tlDe</span></td>
+                                    <td><span class="stat-badge @(tlTb > 0 ? "stat-has" : "stat-zero")">@tlTb</span></td>
+                                    <td><span class="stat-badge @(tlKho > 0 ? "stat-has" : "stat-zero")">@tlKho</span></td>
+                                    <td class="fw-bold text-success bg-light">@tongTlChuong</td>
+                                    <td class="fw-bold text-danger">@tongChuong</td>
+                                </tr>
+                            }
+                            <tr class="table-secondary fw-bold">
+                                <td class="text-start">TỔNG TOÀN BỘ MÔN HỌC</td>
+                                <td>@tongAllTnDe</td>
+                                <td>@tongAllTnTb</td>
+                                <td>@tongAllTnKho</td>
+                                <td class="text-primary">@(tongAllTnDe + tongAllTnTb + tongAllTnKho)</td>
+                                <td>@tongAllTlDe</td>
+                                <td>@tongAllTlTb</td>
+                                <td>@tongAllTlKho</td>
+                                <td class="text-success">@(tongAllTlDe + tongAllTlTb + tongAllTlKho)</td>
+                                <td class="text-danger fs-6">@(tongAllTnDe + tongAllTnTb + tongAllTnKho + tongAllTlDe + tongAllTlTb + tongAllTlKho) câu</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Bước 2: Thông số & Bảng phân bổ chi tiết -->
+            <form method="post" asp-action="Create" id="frmMaTran" onsubmit="return validateForm()">
                 <input type="hidden" name="monHocId" value="@monHocId" />
+
                 <div class="row g-3 mb-4">
                     <div class="col-md-6">
                         <label class="md-label fw-bold">Tên Ma trận đề thi</label>
@@ -54,26 +176,34 @@
                     </div>
                     <div class="col-md-3">
                         <label class="md-label fw-bold">Thời gian làm bài (phút)</label>
-                        <input type="number" name="thoiGianLamBai" value="60" class="md-input" required />
+                        <input type="number" name="thoiGianLamBai" value="60" min="15" max="180" class="md-input" required />
                     </div>
                     <div class="col-md-3">
                         <label class="md-label fw-bold">Tổng thang điểm đề</label>
-                        <input type="number" step="0.5" name="tongDiem" value="10" class="md-input" required />
+                        <input type="number" step="0.5" name="tongDiem" value="10" class="md-input" readonly title="Thang điểm chuẩn luôn là 10.00" />
                     </div>
                 </div>
 
-                <div class="mb-3">
-                    <h6 class="fw-bold text-dark mb-2">Bước 2: Phân bổ số lượng câu Trắc nghiệm & Tự luận theo từng Chương</h6>
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold text-dark mb-0">Bước 2: Phân bổ số lượng câu Trắc nghiệm & Tự luận theo từng Chương</h6>
+                        <span class="small text-muted">
+                            Lưu ý: Số câu phân bổ <strong>không được vượt quá số câu hiện có</strong> trong ngân hàng.
+                        </span>
+                    </div>
+
                     <div class="md-table-wrapper">
                         <div class="table-responsive">
-                            <table class="md-table">
+                            <table class="md-table align-middle">
                                 <thead>
                                     <tr>
-                                        <th>Chương học phần</th>
-                                        <th style="width: 150px;">Hình thức</th>
-                                        <th style="width: 120px;">Mức độ</th>
-                                        <th style="width: 160px;">Số lượng câu</th>
-                                        <th style="width: 160px;">Điểm mỗi câu</th>
+                                        <th style="width: 25%;">Chương học phần</th>
+                                        <th style="width: 140px;">Hình thức</th>
+                                        <th style="width: 130px;">Mức độ</th>
+                                        <th style="width: 170px;">Hiện có trong Ngân hàng</th>
+                                        <th style="width: 150px;">Số câu phân bổ</th>
+                                        <th style="width: 130px;">Điểm / câu</th>
+                                        <th style="width: 130px;" class="text-end">Thành tiền / điểm</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -86,7 +216,10 @@
                                         {
                                             foreach (var md in new[] { "De", "TB", "Kho" })
                                             {
-                                                <tr>
+                                                string key = $"{c.Id}_{loai}_{md}";
+                                                int soLuongCo = thongKeMap.GetValueOrDefault(key, 0);
+
+                                                <tr id="row_@idx">
                                                     <td class="small">
                                                         <strong>@c.TenChuong</strong>
                                                         <input type="hidden" name="chiTiets[@idx].ChuongId" value="@c.Id" />
@@ -105,23 +238,63 @@
                                                     <td>
                                                         @if (md == "De")
                                                         {
-                                                            <span class="badge bg-success bg-opacity-10 text-success">Dễ</span>
+                                                            <span class="badge bg-success bg-opacity-10 text-success">Dễ (Nhận biết)</span>
                                                         }
                                                         else if (md == "TB")
                                                         {
-                                                            <span class="badge bg-warning bg-opacity-10 text-warning">Trung bình</span>
+                                                            <span class="badge bg-warning bg-opacity-10 text-warning">TB (Thông hiểu)</span>
                                                         }
                                                         else
                                                         {
-                                                            <span class="badge bg-danger bg-opacity-10 text-danger">Khó</span>
+                                                            <span class="badge bg-danger bg-opacity-10 text-danger">Khó (Vận dụng)</span>
                                                         }
                                                         <input type="hidden" name="chiTiets[@idx].MucDo" value="@md" />
                                                     </td>
                                                     <td>
-                                                        <input type="number" min="0" name="chiTiets[@idx].SoLuongCau" value="0" class="md-input py-1" style="width: 90px;" />
+                                                        @if (soLuongCo > 0)
+                                                        {
+                                                            <span class="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1">
+                                                                <span class="material-symbols-outlined align-middle" style="font-size: 14px;">check_circle</span>
+                                                                Có sẵn: @soLuongCo câu
+                                                            </span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-secondary bg-opacity-10 text-muted fw-bold px-2 py-1">
+                                                                <span class="material-symbols-outlined align-middle" style="font-size: 14px;">block</span>
+                                                                Chưa có câu
+                                                            </span>
+                                                        }
                                                     </td>
                                                     <td>
-                                                        <input type="number" step="0.05" min="0" name="chiTiets[@idx].DiemMoiCau" value="@(loai == "TracNghiem" ? "0.25" : "2.00")" class="md-input py-1" style="width: 90px;" />
+                                                        <input type="number" 
+                                                               min="0" 
+                                                               max="@soLuongCo" 
+                                                               data-max="@soLuongCo"
+                                                               data-idx="@idx"
+                                                               id="input_cau_@idx"
+                                                               name="chiTiets[@idx].SoLuongCau" 
+                                                               value="0" 
+                                                               class="md-input input-so-cau py-1 fw-bold text-center" 
+                                                               style="width: 90px;" 
+                                                               oninput="recalcTotals()" />
+                                                        <div id="err_msg_@idx" class="text-danger small mt-1 d-none" style="font-size: 11px;">
+                                                            Vượt quá số câu sẵn có (@soLuongCo)!
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <input type="number" 
+                                                               step="0.05" 
+                                                               min="0" 
+                                                               id="input_diem_@idx"
+                                                               name="chiTiets[@idx].DiemMoiCau" 
+                                                               value="@(loai == "TracNghiem" ? "0.25" : "2.00")" 
+                                                               class="md-input input-diem-cau py-1 text-center" 
+                                                               style="width: 85px;" 
+                                                               oninput="recalcTotals()" />
+                                                    </td>
+                                                    <td class="text-end fw-bold text-dark pe-3">
+                                                        <span id="subtotal_@idx">0.00</span> đ
                                                     </td>
                                                 </tr>
                                                 idx++;
@@ -134,15 +307,152 @@
                     </div>
                 </div>
 
-                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
-                    <a asp-action="Index" class="md-btn md-btn-outlined">Hủy bỏ</a>
-                    <button type="submit" class="md-btn md-btn-primary">
-                        <span class="material-symbols-outlined" style="font-size: 18px;">save</span>
-                        Lưu và Tạo Ma trận Đề
-                    </button>
+                <!-- THANH TỔNG HỢP REAL-TIME DÍNH Ở ĐÁY MÀN HÌNH -->
+                <div class="sticky-summary-bar mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div class="d-flex flex-wrap align-items-center gap-4">
+                            <div>
+                                <span class="text-muted small d-block">Tổng số câu phân bổ:</span>
+                                <strong class="fs-5 text-primary" id="lblTongCau">0</strong> <span class="small text-muted">câu</span>
+                            </div>
+                            <div class="border-start ps-3">
+                                <span class="text-muted small d-block">Điểm Trắc nghiệm:</span>
+                                <strong class="fs-6 text-info" id="lblDiemTn">0.00</strong> đ
+                            </div>
+                            <div class="border-start ps-3">
+                                <span class="text-muted small d-block">Điểm Tự luận:</span>
+                                <strong class="fs-6 text-success" id="lblDiemTl">0.00</strong> đ
+                            </div>
+                            <div class="border-start ps-3">
+                                <span class="text-muted small d-block">Tổng điểm toàn đề:</span>
+                                <strong class="fs-4 text-danger" id="lblTongDiem">0.00</strong> <span class="small text-muted">/ 10.00 đ</span>
+                            </div>
+                            <div id="badgeStatusDiem" class="badge bg-danger py-2 px-3">
+                                Chưa đủ 10.00 điểm
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <a asp-action="Index" class="md-btn md-btn-outlined">Hủy bỏ</a>
+                            <button type="submit" class="md-btn md-btn-primary" id="btnSubmitMaTran">
+                                <span class="material-symbols-outlined" style="font-size: 18px;">save</span>
+                                Lưu và Tạo Ma trận Đề
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
+@section Scripts {
+    <script>
+        function recalcTotals() {
+            const inputsCau = document.querySelectorAll('.input-so-cau');
+            let tongCau = 0;
+            let tongDiemTn = 0;
+            let tongDiemTl = 0;
+            let coLoiVuotMuc = false;
+
+            inputsCau.forEach(inp => {
+                const idx = inp.getAttribute('data-idx');
+                const max = parseInt(inp.getAttribute('data-max')) || 0;
+                let val = parseInt(inp.value) || 0;
+                if (val < 0) { val = 0; inp.value = 0; }
+
+                const diemInp = document.getElementById('input_diem_' + idx);
+                const diem = parseFloat(diemInp.value) || 0;
+                const subtotal = val * diem;
+
+                const subtotalEl = document.getElementById('subtotal_' + idx);
+                if (subtotalEl) {
+                    subtotalEl.innerText = subtotal.toFixed(2);
+                }
+
+                const errMsg = document.getElementById('err_msg_' + idx);
+                if (val > max) {
+                    coLoiVuotMuc = true;
+                    inp.classList.add('border-danger', 'bg-danger', 'bg-opacity-10');
+                    if (errMsg) errMsg.classList.remove('d-none');
+                } else {
+                    inp.classList.remove('border-danger', 'bg-danger', 'bg-opacity-10');
+                    if (errMsg) errMsg.classList.add('d-none');
+                }
+
+                tongCau += val;
+
+                // Xác định trắc nghiệm hay tự luận qua hidden input
+                const loaiInput = document.querySelector(`input[name="chiTiets[${idx}].LoaiCauHoi"]`);
+                if (loaiInput && loaiInput.value === 'TracNghiem') {
+                    tongDiemTn += subtotal;
+                } else {
+                    tongDiemTl += subtotal;
+                }
+            });
+
+            const tongDiem = tongDiemTn + tongDiemTl;
+
+            document.getElementById('lblTongCau').innerText = tongCau;
+            document.getElementById('lblDiemTn').innerText = tongDiemTn.toFixed(2);
+            document.getElementById('lblDiemTl').innerText = tongDiemTl.toFixed(2);
+            document.getElementById('lblTongDiem').innerText = tongDiem.toFixed(2);
+
+            const badgeStatus = document.getElementById('badgeStatusDiem');
+            const diff = Math.abs(tongDiem - 10.00);
+
+            if (diff < 0.001 && tongCau > 0 && !coLoiVuotMuc) {
+                badgeStatus.className = 'badge bg-success py-2 px-3';
+                badgeStatus.innerHTML = '<span class="material-symbols-outlined align-middle fs-6 me-1">check_circle</span> Đạt chuẩn 10.00 điểm';
+            } else if (coLoiVuotMuc) {
+                badgeStatus.className = 'badge bg-danger py-2 px-3';
+                badgeStatus.innerHTML = '<span class="material-symbols-outlined align-middle fs-6 me-1">error</span> Vượt số câu có sẵn trong ngân hàng!';
+            } else if (tongDiem < 10.00) {
+                badgeStatus.className = 'badge bg-warning text-dark py-2 px-3';
+                badgeStatus.innerHTML = `<span class="material-symbols-outlined align-middle fs-6 me-1">warning</span> Thiếu ${(10.00 - tongDiem).toFixed(2)} điểm`;
+            } else {
+                badgeStatus.className = 'badge bg-danger py-2 px-3';
+                badgeStatus.innerHTML = `<span class="material-symbols-outlined align-middle fs-6 me-1">warning</span> Thừa ${(tongDiem - 10.00).toFixed(2)} điểm`;
+            }
+        }
+
+        function validateForm() {
+            const inputsCau = document.querySelectorAll('.input-so-cau');
+            let tongCau = 0;
+            let tongDiem = 0;
+
+            for (let inp of inputsCau) {
+                const idx = inp.getAttribute('data-idx');
+                const max = parseInt(inp.getAttribute('data-max')) || 0;
+                const val = parseInt(inp.value) || 0;
+
+                if (val > max) {
+                    alert(`Có mục phân bổ ${val} câu nhưng Ngân hàng chỉ có ${max} câu đã duyệt. Vui lòng điều chỉnh lại.`);
+                    inp.focus();
+                    return false;
+                }
+
+                const diemInp = document.getElementById('input_diem_' + idx);
+                const diem = parseFloat(diemInp.value) || 0;
+                tongCau += val;
+                tongDiem += val * diem;
+            }
+
+            if (tongCau <= 0) {
+                alert('Vui lòng phân bổ ít nhất 1 câu hỏi vào ma trận đề thi.');
+                return false;
+            }
+
+            if (Math.abs(tongDiem - 10.00) >= 0.001) {
+                alert(`Tổng điểm của ma trận đề thi phải đúng 10.00 điểm theo quy chuẩn Khảo thí. Hiện tại đang là ${tongDiem.toFixed(2)} điểm.`);
+                return false;
+            }
+
+            return true;
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            recalcTotals();
+        });
+    </script>
+}

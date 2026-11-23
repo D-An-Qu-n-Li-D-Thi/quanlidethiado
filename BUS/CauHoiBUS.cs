@@ -26,6 +26,7 @@ namespace BUS
         Task<(bool ThanhCong, string ThongBao)> XuLyMoKhoaAsync(int cauHoiId, bool dongY, int nguoiDuyetId);
         Task<(int ThanhCong, List<string> DanhSachLoi)> ImportTuCsvAsync(Stream fileStream, int chuongId, int nguoiTaoId);
         Task<byte[]> ExportRaCsvAsync(int? monHocId, string? loaiCauHoi);
+        Task<Dictionary<string, int>> LayThongKeSoLuongCauHoiDaDuyetAsync(int monHocId);
     }
 
     public class CauHoiBUS : ICauHoiBUS
@@ -327,10 +328,19 @@ namespace BUS
                         loiList.Add($"Dòng {lineNum}: Câu trắc nghiệm phải đủ 4 phương án và đáp án đúng.");
                         continue;
                     }
-                    int.TryParse(cols[7], out int dapAnDung);
+                    string daDungRaw = cols[7]?.Trim() ?? "";
+                    int dapAnDung = 0;
+                    if (!int.TryParse(daDungRaw, out dapAnDung))
+                    {
+                        if (daDungRaw.Equals("A", StringComparison.OrdinalIgnoreCase)) dapAnDung = 1;
+                        else if (daDungRaw.Equals("B", StringComparison.OrdinalIgnoreCase)) dapAnDung = 2;
+                        else if (daDungRaw.Equals("C", StringComparison.OrdinalIgnoreCase)) dapAnDung = 3;
+                        else if (daDungRaw.Equals("D", StringComparison.OrdinalIgnoreCase)) dapAnDung = 4;
+                    }
+
                     if (dapAnDung < 1 || dapAnDung > 4)
                     {
-                        loiList.Add($"Dòng {lineNum}: Đáp án đúng phải là số từ 1 đến 4.");
+                        loiList.Add($"Dòng {lineNum}: Đáp án đúng phải là 1, 2, 3, 4 hoặc A, B, C, D.");
                         continue;
                     }
 
@@ -426,5 +436,10 @@ namespace BUS
 
             return Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
         }
+
+        public async Task<Dictionary<string, int>> LayThongKeSoLuongCauHoiDaDuyetAsync(int monHocId)
+            => await _cauHoiDAL.LayThongKeSoLuongCauHoiDaDuyetAsync(monHocId);
     }
 }
+
+

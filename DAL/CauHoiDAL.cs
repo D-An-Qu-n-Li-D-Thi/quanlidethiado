@@ -519,5 +519,31 @@ namespace DAL
             }
             return list;
         }
+    
+        public async Task<Dictionary<string, int>> LayThongKeSoLuongCauHoiDaDuyetAsync(int monHocId)
+        {
+            string sql = @"
+                SELECT c.ChuongId, c.LoaiCauHoi, c.MucDo, COUNT(*) AS SoLuong
+                FROM CauHoi c
+                JOIN Chuong ch ON c.ChuongId = ch.Id
+                WHERE ch.MonHocId = @MonHocId AND c.TrangThai = 'DaDuyet'
+                GROUP BY c.ChuongId, c.LoaiCauHoi, c.MucDo";
+
+            var dt = await DatabaseHelper.ExecuteDataTableAsync(sql, new MySqlParameter("@MonHocId", monHocId));
+            var dict = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (DataRow r in dt.Rows)
+            {
+                int chuongId = DatabaseHelper.GetValue<int>(r, "ChuongId");
+                string loai = DatabaseHelper.GetValue<string>(r, "LoaiCauHoi") ?? "";
+                string mucDo = DatabaseHelper.GetValue<string>(r, "MucDo") ?? "";
+                int count = Convert.ToInt32(r["SoLuong"]);
+
+                string key = $"{chuongId}_{loai}_{mucDo}";
+                dict[key] = count;
+            }
+
+            return dict;
+        }
     }
 }

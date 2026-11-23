@@ -119,6 +119,10 @@
                             <span class="material-symbols-outlined">fact_check</span>
                             Thẩm định Câu hỏi
                         </a>
+                        <a asp-controller="CauHoi" asp-action="ThamDinhHangLoat" class="md-nav-item">
+                            <span class="material-symbols-outlined">rate_review</span>
+                            Thẩm định Hàng loạt
+                        </a>
                         <a asp-controller="MaTran" asp-action="Index" class="md-nav-item">
                             <span class="material-symbols-outlined">approval</span>
                             Thẩm định Ma trận
@@ -211,3 +215,4 @@
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
+

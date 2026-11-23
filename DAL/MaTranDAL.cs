@@ -1,3 +1,4 @@
+﻿using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -78,6 +79,49 @@ namespace DAL
             {
                 list.Add(MapMaTran(r));
             }
+
+            if (list.Count > 0)
+            {
+                var mtIds = string.Join(",", list.Select(x => x.Id));
+                string sqlCt = $@"
+                    SELECT ct.*, c.TenChuong 
+                    FROM ChiTietMaTran ct
+                    JOIN Chuong c ON ct.ChuongId = c.Id
+                    WHERE ct.MaTranId IN ({mtIds})
+                    ORDER BY ct.Id";
+
+                var dtCt = await DatabaseHelper.ExecuteDataTableAsync(sqlCt);
+                var dictCt = new Dictionary<int, List<ChiTietMaTran>>();
+                foreach (DataRow r in dtCt.Rows)
+                {
+                    int mtId = DatabaseHelper.GetValue<int>(r, "MaTranId");
+                    if (!dictCt.ContainsKey(mtId)) dictCt[mtId] = new List<ChiTietMaTran>();
+                    dictCt[mtId].Add(new ChiTietMaTran
+                    {
+                        Id = DatabaseHelper.GetValue<int>(r, "Id"),
+                        MaTranId = mtId,
+                        ChuongId = DatabaseHelper.GetValue<int>(r, "ChuongId"),
+                        LoaiCauHoi = DatabaseHelper.GetValue<string>(r, "LoaiCauHoi") ?? "TracNghiem",
+                        MucDo = DatabaseHelper.GetValue<string>(r, "MucDo") ?? "De",
+                        SoLuongCau = DatabaseHelper.GetValue<int>(r, "SoLuongCau"),
+                        DiemMoiCau = DatabaseHelper.GetValue<decimal>(r, "DiemMoiCau"),
+                        Chuong = new Chuong
+                        {
+                            Id = DatabaseHelper.GetValue<int>(r, "ChuongId"),
+                            TenChuong = DatabaseHelper.GetValue<string>(r, "TenChuong") ?? string.Empty
+                        }
+                    });
+                }
+
+                foreach (var mt in list)
+                {
+                    if (dictCt.ContainsKey(mt.Id))
+                    {
+                        mt.ChiTietMaTrans = dictCt[mt.Id];
+                    }
+                }
+            }
+
             return list;
         }
 

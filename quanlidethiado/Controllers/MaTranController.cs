@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -140,6 +140,7 @@ namespace quanlidethiado.Controllers
             ViewBag.DanhSachMonHoc = dsMon;
             ViewBag.MonHocId = chonMonId;
             ViewBag.DanhSachChuong = await _danhMucBUS.LayDanhSachChuongTheoMonAsync(chonMonId);
+            ViewBag.ThongKeCauHoi = await _cauHoiBUS.LayThongKeSoLuongCauHoiDaDuyetAsync(chonMonId);
             return View();
         }
 
@@ -232,5 +233,41 @@ namespace quanlidethiado.Controllers
             var data = await _maTranBUS.ThongKeTienDoGiangVienAsync(monIds, monHocId);
             return View(data);
         }
+    
+        [HttpGet]
+        public async Task<IActionResult> XemCauHoiMaTran(int maTranId, int? chuongId = null, string? loaiCauHoi = null, string? mucDo = null)
+        {
+            var mt = await _maTranBUS.LayChiTietMaTranAsync(maTranId);
+            if (mt == null) return NotFound("Không tìm thấy ma trận đề.");
+
+            var dsTN = await _cauHoiBUS.LayDanhSachTracNghiemAsync(mt.MonHocId, chuongId);
+            var dsTL = await _cauHoiBUS.LayDanhSachTuLuanAsync(mt.MonHocId, chuongId);
+
+            if (!string.IsNullOrEmpty(loaiCauHoi))
+            {
+                if (loaiCauHoi == "TracNghiem") dsTL.Clear();
+                else if (loaiCauHoi == "TuLuan") dsTN.Clear();
+            }
+
+            if (!string.IsNullOrEmpty(mucDo))
+            {
+                dsTN = dsTN.Where(c => c.MucDo == mucDo).ToList();
+                dsTL = dsTL.Where(c => c.MucDo == mucDo).ToList();
+            }
+
+            ViewBag.MaTran = mt;
+            ViewBag.ChuongId = chuongId;
+            ViewBag.LoaiCauHoi = loaiCauHoi;
+            ViewBag.MucDo = mucDo;
+            ViewBag.DsTracNghiem = dsTN;
+            ViewBag.DsTuLuan = dsTL;
+
+            var dsChuong = await _danhMucBUS.LayDanhSachChuongTheoMonAsync(mt.MonHocId);
+            ViewBag.DanhSachChuong = dsChuong;
+
+            return PartialView("_DanhSachCauHoiMaTranPartial");
+        }
     }
 }
+
+
