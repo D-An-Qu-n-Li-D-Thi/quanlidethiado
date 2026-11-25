@@ -208,9 +208,103 @@
         </main>
     </div>
 
+    <!-- Global Message Box Modal (Căn giữa màn hình) -->
+    <div class="modal fade" id="vnufMsgBoxModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+                <div class="modal-body p-4 text-center">
+                    <div id="vnufMsgIconWrap" class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle" style="width: 58px; height: 58px; background: #fce8e6; color: #c5221f;">
+                        <span id="vnufMsgIcon" class="material-symbols-outlined" style="font-size: 30px;">warning</span>
+                    </div>
+                    <h5 id="vnufMsgTitle" class="fw-bold text-dark mb-2">Xác nhận thao tác</h5>
+                    <p id="vnufMsgBody" class="text-muted mb-4" style="font-size: 14.5px; line-height: 1.55;"></p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <button type="button" id="vnufMsgCancelBtn" class="md-btn md-btn-outlined px-4" data-bs-dismiss="modal">Hủy bỏ</button>
+                        <button type="button" id="vnufMsgOkBtn" class="md-btn md-btn-danger px-4">Xác nhận</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            let _onConfirmCb = null;
+            let _onCloseCb = null;
+            let _boundEvents = false;
+
+            function setupModal(title, message, type, okText, showCancel, onConfirm, onClose) {
+                const modalEl = document.getElementById('vnufMsgBoxModal');
+                const iconWrap = document.getElementById('vnufMsgIconWrap');
+                const iconEl = document.getElementById('vnufMsgIcon');
+                const titleEl = document.getElementById('vnufMsgTitle');
+                const bodyEl = document.getElementById('vnufMsgBody');
+                const cancelBtn = document.getElementById('vnufMsgCancelBtn');
+                const okBtn = document.getElementById('vnufMsgOkBtn');
+
+                titleEl.textContent = title || 'Thông báo';
+                bodyEl.textContent = message || '';
+                okBtn.textContent = okText || (showCancel ? 'Xác nhận' : 'Đã hiểu');
+                cancelBtn.style.display = showCancel ? 'inline-flex' : 'none';
+
+                if (type === 'danger') {
+                    iconWrap.style.background = '#fce8e6';
+                    iconWrap.style.color = '#c5221f';
+                    iconEl.textContent = 'delete_forever';
+                    okBtn.className = 'md-btn md-btn-danger px-4';
+                } else if (type === 'warning') {
+                    iconWrap.style.background = '#fef7e0';
+                    iconWrap.style.color = '#b06000';
+                    iconEl.textContent = 'warning';
+                    okBtn.className = 'md-btn md-btn-primary px-4';
+                } else if (type === 'success') {
+                    iconWrap.style.background = '#e6f4ea';
+                    iconWrap.style.color = '#137333';
+                    iconEl.textContent = 'check_circle';
+                    okBtn.className = 'md-btn md-btn-success px-4';
+                } else {
+                    iconWrap.style.background = '#e8f0fe';
+                    iconWrap.style.color = '#1a73e8';
+                    iconEl.textContent = 'info';
+                    okBtn.className = 'md-btn md-btn-primary px-4';
+                }
+
+                _onConfirmCb = onConfirm || null;
+                _onCloseCb = onClose || null;
+
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                if (!_boundEvents) {
+                    _boundEvents = true;
+                    okBtn.addEventListener('click', function () {
+                        const cb = _onConfirmCb;
+                        _onConfirmCb = null;
+                        modal.hide();
+                        if (typeof cb === 'function') cb();
+                    });
+                    modalEl.addEventListener('hidden.bs.modal', function () {
+                        if (typeof _onCloseCb === 'function') {
+                            const cb = _onCloseCb;
+                            _onCloseCb = null;
+                            cb();
+                        }
+                    });
+                }
+
+                modal.show();
+            }
+
+            window.vnufThongBao = function (title, message, type = 'info', onClose = null) {
+                setupModal(title, message, type, 'Đã hiểu', false, null, onClose);
+            };
+
+            window.vnufXacNhan = function (title, message, onConfirm, type = 'danger', okText = 'Xác nhận') {
+                setupModal(title, message, type, okText, true, onConfirm, null);
+            };
+        })();
+    </script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

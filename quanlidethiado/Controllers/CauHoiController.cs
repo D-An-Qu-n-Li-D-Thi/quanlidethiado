@@ -441,6 +441,42 @@ namespace quanlidethiado.Controllers
         }
 
         [HttpPost]
+        [PhanQuyen("GV")]
+        public async Task<IActionResult> XoaHangLoat(List<int> ids, string tab = "TracNghiem")
+        {
+            if (ids == null || !ids.Any())
+            {
+                TempData["Error"] = "Vui lòng chọn ít nhất 1 câu hỏi để xóa hàng loạt.";
+                return RedirectToAction("Index", new { tab });
+            }
+
+            int userId = HttpContext.Session.GetInt32("UserId")!.Value;
+            int count = 0;
+            int skipped = 0;
+
+            foreach (var id in ids.Distinct())
+            {
+                var (ok, _) = await _cauHoiBUS.XoaCauHoiAsync(id, userId);
+                if (ok) count++;
+                else skipped++;
+            }
+
+            if (count > 0)
+            {
+                await _nhatKyBUS.GhiNhatKyAsync(userId, $"Xóa hàng loạt {count} câu hỏi chưa duyệt");
+                TempData["Success"] = skipped > 0
+                    ? $"Đã xóa thành công {count} câu hỏi (bỏ qua {skipped} câu không đủ điều kiện xóa)."
+                    : $"Đã xóa thành công {count} câu hỏi khỏi ngân hàng.";
+            }
+            else
+            {
+                TempData["Error"] = "Không có câu hỏi nào được xóa (chỉ cho phép xóa câu hỏi Bản nháp hoặc Cần sửa do bạn soạn).";
+            }
+
+            return RedirectToAction("Index", new { tab });
+        }
+
+        [HttpPost]
         [PhanQuyen("TBM")]
         public async Task<IActionResult> ThamDinh(int id, bool chapNhan, string? ghiChu, string tab = "TracNghiem")
         {

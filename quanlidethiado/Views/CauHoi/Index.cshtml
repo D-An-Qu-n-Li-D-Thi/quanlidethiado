@@ -154,6 +154,13 @@
                 <div class="d-flex gap-2">
                     @if (vaiTro == "GV")
                     {
+                        <form method="post" asp-action="XoaHangLoat" id="frmBulkDeleteGV_TracNghiem" class="d-inline">
+                            <input type="hidden" name="tab" value="TracNghiem" />
+                            <button type="button" onclick="submitBulk('frmBulkDeleteGV_TracNghiem', 'TracNghiem', true)" id="btnBulkDeleteGV_TracNghiem" class="md-btn md-btn-sm md-btn-outlined text-danger" disabled>
+                                <span class="material-symbols-outlined" style="font-size: 16px;">delete_sweep</span>
+                                Xóa các câu đã chọn
+                            </button>
+                        </form>
                         <form method="post" asp-action="GuiDuyetHangLoat" id="frmBulkGV_TracNghiem" class="d-inline">
                             <input type="hidden" name="tab" value="TracNghiem" />
                             <button type="button" onclick="submitBulk('frmBulkGV_TracNghiem', 'TracNghiem')" id="btnBulkGV_TracNghiem" class="md-btn md-btn-sm md-btn-primary" disabled>
@@ -204,11 +211,11 @@
                                     <td class="text-center" style="width: 40px;">
                                         @if (vaiTro == "GV" && item.NguoiTaoId == userId && (item.TrangThai == "Nhap" || item.TrangThai == "TuChoi"))
                                         {
-                                            <input type="checkbox" name="ids" value="@item.Id" form="frmBulkGV_TracNghiem" class="form-check-input chk-TracNghiem" onchange="updateSelectedCount('TracNghiem')" />
+                                            <input type="checkbox" value="@item.Id" class="form-check-input chk-TracNghiem" onchange="updateSelectedCount('TracNghiem')" />
                                         }
                                         else if (vaiTro == "TBM" && item.TrangThai == "ChoDuyet" && item.NguoiTaoId != userId)
                                         {
-                                            <input type="checkbox" name="ids" value="@item.Id" form="frmBulkTBM_TracNghiem" class="form-check-input chk-TracNghiem" onchange="updateSelectedCount('TracNghiem')" />
+                                            <input type="checkbox" value="@item.Id" class="form-check-input chk-TracNghiem" onchange="updateSelectedCount('TracNghiem')" />
                                         }
                                         else
                                         {
@@ -302,7 +309,7 @@
                                                         <span class="material-symbols-outlined" style="font-size: 14px;">send</span> Gửi duyệt
                                                     </button>
                                                 </form>
-                                                <form method="post" asp-action="Xoa" onsubmit="return confirm('Bạn có chắc muốn xóa câu hỏi này?');">
+                                                <form method="post" asp-action="Xoa" onsubmit="return xacNhanXoaDon(this, @item.Id);">
                                                     <input type="hidden" name="id" value="@item.Id" />
                                                     <input type="hidden" name="tab" value="TracNghiem" />
                                                     <button type="submit" class="md-btn md-btn-sm md-btn-outlined text-danger w-100">
@@ -624,6 +631,13 @@ else
                 <div class="d-flex gap-2">
                     @if (vaiTro == "GV")
                     {
+                        <form method="post" asp-action="XoaHangLoat" id="frmBulkDeleteGV_TuLuan" class="d-inline">
+                            <input type="hidden" name="tab" value="TuLuan" />
+                            <button type="button" onclick="submitBulk('frmBulkDeleteGV_TuLuan', 'TuLuan', true)" id="btnBulkDeleteGV_TuLuan" class="md-btn md-btn-sm md-btn-outlined text-danger" disabled>
+                                <span class="material-symbols-outlined" style="font-size: 16px;">delete_sweep</span>
+                                Xóa các câu đã chọn
+                            </button>
+                        </form>
                         <form method="post" asp-action="GuiDuyetHangLoat" id="frmBulkGV_TuLuan" class="d-inline">
                             <input type="hidden" name="tab" value="TuLuan" />
                             <button type="button" onclick="submitBulk('frmBulkGV_TuLuan', 'TuLuan')" id="btnBulkGV_TuLuan" class="md-btn md-btn-sm md-btn-primary" disabled>
@@ -674,11 +688,11 @@ else
                                     <td class="text-center" style="width: 40px;">
                                         @if (vaiTro == "GV" && item.NguoiTaoId == userId && (item.TrangThai == "Nhap" || item.TrangThai == "TuChoi"))
                                         {
-                                            <input type="checkbox" name="ids" value="@item.Id" form="frmBulkGV_TuLuan" class="form-check-input chk-TuLuan" onchange="updateSelectedCount('TuLuan')" />
+                                            <input type="checkbox" value="@item.Id" class="form-check-input chk-TuLuan" onchange="updateSelectedCount('TuLuan')" />
                                         }
                                         else if (vaiTro == "TBM" && item.TrangThai == "ChoDuyet" && item.NguoiTaoId != userId)
                                         {
-                                            <input type="checkbox" name="ids" value="@item.Id" form="frmBulkTBM_TuLuan" class="form-check-input chk-TuLuan" onchange="updateSelectedCount('TuLuan')" />
+                                            <input type="checkbox" value="@item.Id" class="form-check-input chk-TuLuan" onchange="updateSelectedCount('TuLuan')" />
                                         }
                                         else
                                         {
@@ -766,7 +780,7 @@ else
                                                         <span class="material-symbols-outlined" style="font-size: 14px;">send</span> Gửi duyệt
                                                     </button>
                                                 </form>
-                                                <form method="post" asp-action="Xoa" onsubmit="return confirm('Bạn có chắc muốn xóa câu hỏi này?');">
+                                                <form method="post" asp-action="Xoa" onsubmit="return xacNhanXoaDon(this, @item.Id);">
                                                     <input type="hidden" name="id" value="@item.Id" />
                                                     <input type="hidden" name="tab" value="TuLuan" />
                                                     <button type="submit" class="md-btn md-btn-sm md-btn-outlined text-danger w-100">
@@ -1019,18 +1033,63 @@ else
         const btnGV = document.getElementById('btnBulkGV_' + tab);
         if (btnGV) btnGV.disabled = checked.length === 0;
 
+        const btnDeleteGV = document.getElementById('btnBulkDeleteGV_' + tab);
+        if (btnDeleteGV) btnDeleteGV.disabled = checked.length === 0;
+
         const btnTBM = document.getElementById('btnBulkTBM_' + tab);
         if (btnTBM) btnTBM.disabled = checked.length === 0;
     }
 
-    function submitBulk(formId, tab) {
+    function xacNhanXoaDon(form, id) {
+        vnufXacNhan(
+            'Xác nhận xóa câu hỏi',
+            'Bạn có chắc chắn muốn xóa câu hỏi #' + id + ' không? Thao tác này không thể hoàn tác.',
+            function () {
+                HTMLFormElement.prototype.submit.call(form);
+            },
+            'danger',
+            'Xóa câu hỏi'
+        );
+        return false;
+    }
+
+    function submitBulk(formId, tab, isDelete = false) {
         const checked = document.querySelectorAll('.chk-' + tab + ':checked');
         if (checked.length === 0) {
-            alert('Vui lòng tích chọn ít nhất 1 câu hỏi để thực hiện thao tác hàng loạt.');
+            vnufThongBao(
+                'Chưa chọn câu hỏi',
+                'Vui lòng tích chọn ít nhất 1 câu hỏi để thực hiện thao tác hàng loạt.',
+                'warning'
+            );
             return;
         }
-        const form = document.getElementById(formId);
-        form.submit();
+
+        const thucHienSubmit = function () {
+            const form = document.getElementById(formId);
+            form.querySelectorAll('.dynamic-bulk-id').forEach(el => el.remove());
+            checked.forEach(cb => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids';
+                input.value = cb.value;
+                input.className = 'dynamic-bulk-id';
+                form.appendChild(input);
+            });
+            form.submit();
+        };
+
+        if (isDelete) {
+            vnufXacNhan(
+                'Xác nhận xóa hàng loạt',
+                'Bạn có chắc chắn muốn xóa vĩnh viễn ' + checked.length + ' câu hỏi đã chọn? Thao tác này không thể hoàn tác.',
+                thucHienSubmit,
+                'danger',
+                'Xóa ' + checked.length + ' câu'
+            );
+            return;
+        }
+
+        thucHienSubmit();
     }
 
     function xacNhanDuyetCH(id, chapNhan) {
@@ -1039,8 +1098,12 @@ else
         const form = document.getElementById('formThamDinhCH_' + id);
         hiddenChapNhan.value = chapNhan ? 'true' : 'false';
         if (!chapNhan && (!txt.value || txt.value.trim() === '')) {
-            alert('Vui lòng nhập nhận xét / lý do từ chối để giảng viên có cơ sở chỉnh sửa lại câu hỏi.');
-            txt.focus();
+            vnufThongBao(
+                'Thiếu lý do từ chối',
+                'Vui lòng nhập nhận xét / lý do từ chối để giảng viên có cơ sở chỉnh sửa lại câu hỏi.',
+                'warning',
+                function () { txt.focus(); }
+            );
             return;
         }
         form.submit();

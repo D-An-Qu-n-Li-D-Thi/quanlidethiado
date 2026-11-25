@@ -152,7 +152,7 @@ namespace BUS
             var cauHoi = await _cauHoiDAL.LayTheoIdAsync(id);
             if (cauHoi == null) return (false, "Không tìm thấy câu hỏi.");
             if (cauHoi.NguoiTaoId != nguoiXoaId) return (false, "Bạn không thể xóa câu hỏi của giảng viên khác.");
-            if (cauHoi.TrangThai == "DaDuyet") return (false, "Câu hỏi đã được duyệt vào ngân hàng, không thể xóa trực tiếp.");
+            if (!cauHoi.CoTheChinhSua()) return (false, "Chỉ có thể xóa câu hỏi chưa gửi duyệt (trạng thái Bản nháp hoặc Cần sửa).");
 
             bool daDung = await _cauHoiDAL.KiemTraCauHoiDaSuDungAsync(id);
             if (daDung) return (false, "Câu hỏi đã được sử dụng trong đề thi, không thể xóa.");
