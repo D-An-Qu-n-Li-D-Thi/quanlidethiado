@@ -301,5 +301,28 @@ namespace DAL
             }
             return list;
         }
+
+        public async Task<int> DonPhanCongKhacBoMonAsync(int nguoiDungId, int? khoaBoMonIdMoi, string? tenBoMonMoi)
+        {
+            if (!khoaBoMonIdMoi.HasValue)
+            {
+                string sqlClearAll = "DELETE FROM PhanCongMonHoc WHERE NguoiDungId = @NguoiDungId";
+                return await DatabaseHelper.ExecuteNonQueryAsync(sqlClearAll, new MySqlParameter("@NguoiDungId", nguoiDungId));
+            }
+
+            string sql = @"
+                DELETE p FROM PhanCongMonHoc p
+                JOIN MonHoc m ON p.MonHocId = m.Id
+                WHERE p.NguoiDungId = @NguoiDungId
+                  AND (
+                      (m.KhoaBoMonId IS NOT NULL AND m.KhoaBoMonId <> @KhoaBoMonIdMoi)
+                      OR (m.KhoaBoMonId IS NULL AND (@TenBoMonMoi IS NULL OR m.BoMonQuanLy <> @TenBoMonMoi))
+                  )";
+
+            return await DatabaseHelper.ExecuteNonQueryAsync(sql,
+                new MySqlParameter("@NguoiDungId", nguoiDungId),
+                new MySqlParameter("@KhoaBoMonIdMoi", khoaBoMonIdMoi.Value),
+                new MySqlParameter("@TenBoMonMoi", DatabaseHelper.ToDbVal(tenBoMonMoi)));
+        }
     }
 }

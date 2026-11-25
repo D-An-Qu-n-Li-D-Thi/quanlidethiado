@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 using DAL;
@@ -88,6 +89,8 @@ namespace BUS
 
             var danhSachDuocChon = new List<(CauHoi CauHoi, decimal Diem)>();
             var daChonIds = new HashSet<int>();
+            // Lấy thống kê tần suất sử dụng câu hỏi của môn này (ưu tiên tránh trùng trong cùng đợt thi và đề thi gần đây)
+            var tanSuatSuDung = await _deThiDAL.LaySoLanSuDungCauHoiTrongMonAsync(maTran.MonHocId, dotThiId);
 
             foreach (var tieuChi in maTran.ChiTietMaTrans)
             {
@@ -102,7 +105,12 @@ namespace BUS
                     return (false, $"Ngân hàng không đủ câu hỏi đã duyệt không trùng lặp ở '{tieuChi.Chuong?.TenChuong}' ({tieuChi.LoaiCauHoi} - {tieuChi.MucDo}). Cần {tieuChi.SoLuongCau}, hiện khả dụng {cauHoiKhaDung.Count}.", null);
                 }
 
-                var ngauNhien = cauHoiKhaDung.OrderBy(_ => Random.Shared.Next()).Take(tieuChi.SoLuongCau);
+                // Ưu tiên: câu chưa xuất hiện trong đợt thi -> ít xuất hiện nhất trong môn -> ngẫu nhiên
+                var ngauNhien = cauHoiKhaDung
+                    .OrderBy(c => tanSuatSuDung.TryGetValue(c.Id, out var stat) ? stat.SoLanTrongDot : 0)
+                    .ThenBy(c => tanSuatSuDung.TryGetValue(c.Id, out var stat) ? stat.TongSoLan : 0)
+                    .ThenBy(_ => Random.Shared.Next())
+                    .Take(tieuChi.SoLuongCau);
                 foreach (var ch in ngauNhien)
                 {
                     daChonIds.Add(ch.Id);
@@ -178,6 +186,8 @@ namespace BUS
 
             var deGoc = await _deThiDAL.LayChiTietDeThiGocAsync(deThiGocId);
             if (deGoc == null) return (false, "Không tìm thấy đề thi gốc.");
+            if (deGoc.ChiTietDeThiGocs == null || !deGoc.ChiTietDeThiGocs.Any())
+                return (false, "Đề thi gốc chưa có câu hỏi nào để trộn.");
             if (deGoc.TrangThai == "DaXuatBan" || deGoc.TrangThai == "LuuTru")
                 return (false, "Đề thi đã xuất bản in sao, không được phép trộn lại làm sai lệch bảng đáp án.");
 
@@ -242,6 +252,12 @@ namespace BUS
             return (true, $"Đã trộn thành công {soLuongMaDe} mã đề phụ và sinh bảng đáp án đối chiếu!");
         }
 
+        private static string EncodeHtml(string? text)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            return WebUtility.HtmlEncode(text).Replace("\r\n", "<br/>").Replace("\n", "<br/>");
+        }
+
         public async Task<byte[]?> XuatGoiDeThiZipAsync(int deThiGocId, string? matKhauFile)
         {
             var deGoc = await _deThiDAL.LayChiTietDeThiGocAsync(deThiGocId);
@@ -259,7 +275,7 @@ namespace BUS
                     var sb = new StringBuilder();
                     sb.Append("<html><head><meta charset='utf-8'></head><body style='font-family: Times New Roman; font-size: 13pt;'>");
                     sb.Append($"<h3 style='text-align:center'>TRƯỜNG ĐẠI HỌC LÂM NGHIỆP - ĐỀ THI KẾT THÚC HỌC PHẦN</h3>");
-                    sb.Append($"<p style='text-align:center'><b>Môn học:</b> {deGoc.MonHoc?.TenMonHoc} | <b>Thời gian:</b> {deGoc.ThoiGianLamBai} phút | <b>MÃ ĐỀ: {maDe.MaDe}</b></p><hr/>");
+                    sb.Append($"<p style='text-align:center'><b>Môn học:</b> {EncodeHtml(deGoc.MonHoc?.TenMonHoc)} | <b>Thời gian:</b> {deGoc.ThoiGianLamBai} phút | <b>MÃ ĐỀ: {EncodeHtml(maDe.MaDe)}</b></p><hr/>");
 
                     var phanTn = maDe.ChiTietDeThis.Where(c => c.PhanThi == "TracNghiem").OrderBy(c => c.ThuTuCauHoi).ToList();
                     if (phanTn.Any())
@@ -267,7 +283,7 @@ namespace BUS
                         sb.Append("<h4>PHẦN I: TRẮC NGHIỆM KHÁCH QUAN</h4>");
                         foreach (var ct in phanTn)
                         {
-                            sb.Append($"<p><b>Câu {ct.ThuTuCauHoi} ({ct.DiemCauHoi:0.##}đ):</b> {ct.CauHoi?.NoiDung}</p>");
+                            sb.Append($"<p><b>Câu {ct.ThuTuCauHoi} ({ct.DiemCauHoi:0.##}đ):</b> {EncodeHtml(ct.CauHoi?.NoiDung)}</p>");
                             if (mapTn.ContainsKey(ct.CauHoiId) && !string.IsNullOrEmpty(ct.ThuTuDapAn))
                             {
                                 var thuTu = ct.ThuTuDapAn.Split(',').Select(int.Parse).ToList();
@@ -277,7 +293,7 @@ namespace BUS
                                 {
                                     var da = gocList.FirstOrDefault(x => x.ThuTuMacDinh == thuTu[i]);
                                     char kyTu = (char)('A' + i);
-                                    sb.Append($"<td style='width:25%'><b>{kyTu}.</b> {da?.NoiDungDapAn}</td>");
+                                    sb.Append($"<td style='width:25%'><b>{kyTu}.</b> {EncodeHtml(da?.NoiDungDapAn)}</td>");
                                 }
                                 sb.Append("</tr></table>");
                             }
@@ -290,7 +306,7 @@ namespace BUS
                         sb.Append("<h4>PHẦN II: TỰ LUẬN</h4>");
                         foreach (var ct in phanTl)
                         {
-                            sb.Append($"<p><b>Câu {ct.ThuTuCauHoi} ({ct.DiemCauHoi:0.##}đ):</b> {ct.CauHoi?.NoiDung}</p>");
+                            sb.Append($"<p><b>Câu {ct.ThuTuCauHoi} ({ct.DiemCauHoi:0.##}đ):</b> {EncodeHtml(ct.CauHoi?.NoiDung)}</p>");
                             int soDong = mapTl.ContainsKey(ct.CauHoiId) ? mapTl[ct.CauHoiId].SoDongGoiY : 6;
                             for (int d = 0; d < soDong; d++)
                                 sb.Append("<p style='border-bottom: 1px dotted #888; height: 18px;'></p>");
@@ -305,11 +321,11 @@ namespace BUS
 
                 var sbAns = new StringBuilder();
                 sbAns.Append("<html><head><meta charset='utf-8'></head><body style='font-family: Times New Roman; font-size: 13pt;'>");
-                sbAns.Append($"<h3 style='text-align:center'>ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM - {deGoc.TenDeThi.ToUpper()}</h3>");
+                sbAns.Append($"<h3 style='text-align:center'>ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM - {EncodeHtml(deGoc.TenDeThi.ToUpper())}</h3>");
                 sbAns.Append("<h4>I. BẢNG ĐÁP ÁN TRẮC NGHIỆM THEO MÃ ĐỀ</h4>");
                 sbAns.Append("<table border='1' cellpadding='5' cellspacing='0' style='border-collapse:collapse; width:100%; text-align:center;'><tr><th>Câu</th>");
                 var dsMaDe = deGoc.MaDePhus.OrderBy(m => m.MaDe).ToList();
-                foreach (var md in dsMaDe) sbAns.Append($"<th>Mã {md.MaDe}</th>");
+                foreach (var md in dsMaDe) sbAns.Append($"<th>Mã {EncodeHtml(md.MaDe)}</th>");
                 sbAns.Append("</tr>");
 
                 int soCauTn = deGoc.ChiTietDeThiGocs.Count(c => c.PhanThi == "TracNghiem");
@@ -318,8 +334,8 @@ namespace BUS
                     sbAns.Append($"<tr><td><b>Câu {c}</b></td>");
                     foreach (var md in dsMaDe)
                     {
-                        var ans = md.ChiTietDeThis.FirstOrDefault(x => x.ThuTuCauHoi == c)?.DapAnDungSauTron ?? "-";
-                        sbAns.Append($"<td>{ans}</td>");
+                        var ans = md.ChiTietDeThis.FirstOrDefault(x => x.PhanThi == "TracNghiem" && x.ThuTuCauHoi == c)?.DapAnDungSauTron ?? "-";
+                        sbAns.Append($"<td>{EncodeHtml(ans)}</td>");
                     }
                     sbAns.Append("</tr>");
                 }
@@ -332,10 +348,10 @@ namespace BUS
                     foreach (var ct in dsTl)
                     {
                         var hd = mapTl.ContainsKey(ct.CauHoiId) ? mapTl[ct.CauHoiId] : null;
-                        sbAns.Append($"<p><b>Câu {ct.ThuTuCauHoi} ({ct.DiemCauHoi:0.##} điểm):</b> {ct.CauHoi?.NoiDung}</p>");
-                        sbAns.Append($"<p><i>Đáp án chuẩn:</i> {hd?.HuongDanCham}</p>");
+                        sbAns.Append($"<p><b>Câu {ct.ThuTuCauHoi} ({ct.DiemCauHoi:0.##} điểm):</b> {EncodeHtml(ct.CauHoi?.NoiDung)}</p>");
+                        sbAns.Append($"<p><i>Đáp án chuẩn:</i> {EncodeHtml(hd?.HuongDanCham)}</p>");
                         if (!string.IsNullOrEmpty(hd?.ThangDiemChiTiet))
-                            sbAns.Append($"<p><i>Thang điểm chi tiết:</i> {hd.ThangDiemChiTiet}</p>");
+                            sbAns.Append($"<p><i>Thang điểm chi tiết:</i> {EncodeHtml(hd.ThangDiemChiTiet)}</p>");
                     }
                 }
                 sbAns.Append("</body></html>");

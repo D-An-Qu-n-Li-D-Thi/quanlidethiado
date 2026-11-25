@@ -8,7 +8,9 @@
     string activeTab = ViewBag.ActiveTab ?? "TracNghiem";
     string vaiTro = Context.Session.GetString("VaiTro") ?? "";
     int userId = Context.Session.GetInt32("UserId") ?? 0;
+    string trangThaiFilter = ViewBag.TrangThai as string ?? "";
     var gopYMap = ViewBag.GopYMap as Dictionary<int, string> ?? new Dictionary<int, string>();
+    var daSuDungIds = ViewBag.CauHoiDaSuDungIds as HashSet<int> ?? new HashSet<int>();
 }
 
 <!-- Page Header & Action Buttons -->
@@ -49,11 +51,11 @@
     }
 </div>
 
-<!-- Bộ lọc Môn học & Chương Material -->
+<!-- Bộ lọc Môn học, Chương & Trạng thái Material -->
 <div class="md-card p-3 mb-4">
     <form method="get" asp-action="Index" class="row g-2 align-items-center">
         <input type="hidden" name="tab" value="@activeTab" />
-        <div class="col-md-5">
+        <div class="col-md-4">
             <label class="small text-muted mb-1 d-block">Môn học</label>
             <select name="monHocId" class="md-select" onchange="this.form.submit()">
                 <option value="">-- Tất cả Môn học phụ trách --</option>
@@ -70,9 +72,9 @@
                 }
             </select>
         </div>
-        <div class="col-md-5">
+        <div class="col-md-3">
             <label class="small text-muted mb-1 d-block">Chương / Bài học</label>
-            <select name="chuongId" class="md-select">
+            <select name="chuongId" class="md-select" onchange="this.form.submit()">
                 <option value="">-- Tất cả Chương học phần --</option>
                 @foreach (var c in dsChuong)
                 {
@@ -84,6 +86,20 @@
                     {
                         <option value="@c.Id">@c.TenChuong</option>
                     }
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="small text-muted mb-1 d-block">Trạng thái</label>
+            <select name="trangThai" class="md-select" onchange="this.form.submit()">
+                <option value="">-- Tất cả trạng thái --</option>
+                <option value="ChoDuyet" selected="@(trangThaiFilter == "ChoDuyet")">Chờ duyệt</option>
+                <option value="DaDuyet" selected="@(trangThaiFilter == "DaDuyet")">Đã duyệt</option>
+                <option value="TuChoi" selected="@(trangThaiFilter == "TuChoi")">Cần sửa (Từ chối)</option>
+                <option value="YeuCauMoKhoa" selected="@(trangThaiFilter == "YeuCauMoKhoa")">Xin mở khóa</option>
+                @if (vaiTro == "GV")
+                {
+                    <option value="Nhap" selected="@(trangThaiFilter == "Nhap")">Bản nháp</option>
                 }
             </select>
         </div>
@@ -100,13 +116,13 @@
 <!-- Material Tabs -->
 <div class="md-tabs">
     <a class="md-tab-link @(activeTab == "TracNghiem" ? "active" : "")"
-       asp-action="Index" asp-route-monHocId="@ViewBag.MonHocId" asp-route-chuongId="@ViewBag.ChuongId" asp-route-tab="TracNghiem">
+       asp-action="Index" asp-route-monHocId="@ViewBag.MonHocId" asp-route-chuongId="@ViewBag.ChuongId" asp-route-trangThai="@trangThaiFilter" asp-route-tab="TracNghiem">
         <span class="material-symbols-outlined">quiz</span>
         Câu hỏi Trắc nghiệm
         <span class="md-chip @(activeTab == "TracNghiem" ? "md-chip-info" : "md-chip-neutral")">@dsTracNghiem.Count</span>
     </a>
     <a class="md-tab-link @(activeTab == "TuLuan" ? "active" : "")"
-       asp-action="Index" asp-route-monHocId="@ViewBag.MonHocId" asp-route-chuongId="@ViewBag.ChuongId" asp-route-tab="TuLuan">
+       asp-action="Index" asp-route-monHocId="@ViewBag.MonHocId" asp-route-chuongId="@ViewBag.ChuongId" asp-route-trangThai="@trangThaiFilter" asp-route-tab="TuLuan">
         <span class="material-symbols-outlined">edit_note</span>
         Câu hỏi Tự luận
         <span class="md-chip @(activeTab == "TuLuan" ? "md-chip-info" : "md-chip-neutral")">@dsTuLuan.Count</span>
@@ -190,7 +206,7 @@
                                         {
                                             <input type="checkbox" name="ids" value="@item.Id" form="frmBulkGV_TracNghiem" class="form-check-input chk-TracNghiem" onchange="updateSelectedCount('TracNghiem')" />
                                         }
-                                        else if (vaiTro == "TBM" && item.TrangThai == "ChoDuyet")
+                                        else if (vaiTro == "TBM" && item.TrangThai == "ChoDuyet" && item.NguoiTaoId != userId)
                                         {
                                             <input type="checkbox" name="ids" value="@item.Id" form="frmBulkTBM_TracNghiem" class="form-check-input chk-TracNghiem" onchange="updateSelectedCount('TracNghiem')" />
                                         }
@@ -301,9 +317,18 @@
                                                 <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
                                                     <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
                                                 </button>
-                                                <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100 text-warning" data-bs-toggle="modal" data-bs-target="#modalMoKhoa@(item.Id)">
-                                                    <span class="material-symbols-outlined" style="font-size: 14px;">lock_reset</span> Xin mở khóa
-                                                </button>
+                                                @if (daSuDungIds.Contains(item.Id))
+                                                {
+                                                    <span class="badge bg-secondary bg-opacity-10 text-secondary border py-1 text-wrap" title="Câu hỏi đã rút vào đề thi nên được khóa bảo vệ toàn vẹn">
+                                                        Đã dùng trong đề
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100 text-warning" data-bs-toggle="modal" data-bs-target="#modalMoKhoa@(item.Id)">
+                                                        <span class="material-symbols-outlined" style="font-size: 14px;">lock_reset</span> Xin mở khóa
+                                                    </button>
+                                                }
                                             </div>
                                             <!-- Modal xin mở khóa -->
                                             <div class="modal fade" id="modalMoKhoa@(item.Id)" tabindex="-1">
@@ -341,7 +366,7 @@
                                     }
                                     else if (vaiTro == "TBM")
                                     {
-                                        @if (item.TrangThai == "ChoDuyet")
+                                        @if (item.TrangThai == "ChoDuyet" && item.NguoiTaoId != userId)
                                         {
                                             <div class="d-flex flex-column gap-1">
                                                 <button type="button" class="md-btn md-btn-sm md-btn-primary w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
@@ -349,19 +374,22 @@
                                                 </button>
                                             </div>
                                         }
-                                        else if (item.TrangThai == "YeuCauMoKhoa")
+                                        else if (item.TrangThai == "YeuCauMoKhoa" && item.NguoiTaoId != userId)
                                         {
                                             <div class="d-flex flex-column gap-1">
                                                 <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100 mb-1" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
                                                     <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
                                                 </button>
                                                 <div class="d-flex gap-1">
-                                                    <form method="post" asp-action="XuLyMoKhoa" class="flex-fill">
-                                                        <input type="hidden" name="id" value="@item.Id" />
-                                                        <input type="hidden" name="dongY" value="true" />
-                                                        <input type="hidden" name="tab" value="TracNghiem" />
-                                                        <button type="submit" class="md-btn md-btn-sm md-btn-success w-100">Cho mở</button>
-                                                    </form>
+                                                    @if (!daSuDungIds.Contains(item.Id))
+                                                    {
+                                                        <form method="post" asp-action="XuLyMoKhoa" class="flex-fill">
+                                                            <input type="hidden" name="id" value="@item.Id" />
+                                                            <input type="hidden" name="dongY" value="true" />
+                                                            <input type="hidden" name="tab" value="TracNghiem" />
+                                                            <button type="submit" class="md-btn md-btn-sm md-btn-success w-100">Cho mở</button>
+                                                        </form>
+                                                    }
                                                     <form method="post" asp-action="XuLyMoKhoa" class="flex-fill">
                                                         <input type="hidden" name="id" value="@item.Id" />
                                                         <input type="hidden" name="dongY" value="false" />
@@ -513,23 +541,38 @@
 
                                                                 @if (vaiTro == "TBM" && item.TrangThai == "ChoDuyet")
                                                                 {
-                                                                    <div class="mt-auto border-top pt-3">
-                                                                        <form method="post" asp-action="ThamDinh" id="formThamDinhCH_@item.Id">
-                                                                            <input type="hidden" name="id" value="@item.Id" />
-                                                                            <input type="hidden" name="tab" value="TracNghiem" />
-                                                                            <input type="hidden" name="chapNhan" id="chapNhanCH_@item.Id" value="true" />
-                                                                            <label class="fw-bold small mb-1 text-dark">Ý kiến / Nhận xét thẩm định của TBM:</label>
-                                                                            <textarea name="ghiChu" id="ghiChuCH_@item.Id" class="md-textarea mb-3" rows="3" placeholder="Nhập nhận xét chuyên môn (Bắt buộc nếu Từ chối)..."></textarea>
-                                                                            <div class="d-flex gap-2">
-                                                                                <button type="button" onclick="xacNhanDuyetCH(@item.Id, true)" class="md-btn md-btn-success flex-fill">
-                                                                                    <span class="material-symbols-outlined" style="font-size: 16px;">verified</span> Phê duyệt đạt
-                                                                                </button>
-                                                                                <button type="button" onclick="xacNhanDuyetCH(@item.Id, false)" class="md-btn md-btn-danger flex-fill">
-                                                                                    <span class="material-symbols-outlined" style="font-size: 16px;">cancel</span> Từ chối duyệt
-                                                                                </button>
+                                                                    if (item.NguoiTaoId == userId)
+                                                                    {
+                                                                        <div class="mt-auto border-top pt-3">
+                                                                            <div class="alert alert-warning small mb-2">
+                                                                                <span class="material-symbols-outlined align-middle fs-6">info</span>
+                                                                                Bạn là người biên soạn câu hỏi này nên không thể tự thẩm định để đảm bảo tính khách quan 2 cấp.
                                                                             </div>
-                                                                        </form>
-                                                                    </div>
+                                                                            <div class="text-end">
+                                                                                <button type="button" class="md-btn md-btn-outlined md-btn-sm" data-bs-dismiss="modal">Đóng</button>
+                                                                            </div>
+                                                                        </div>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <div class="mt-auto border-top pt-3">
+                                                                            <form method="post" asp-action="ThamDinh" id="formThamDinhCH_@item.Id">
+                                                                                <input type="hidden" name="id" value="@item.Id" />
+                                                                                <input type="hidden" name="tab" value="TracNghiem" />
+                                                                                <input type="hidden" name="chapNhan" id="chapNhanCH_@item.Id" value="true" />
+                                                                                <label class="fw-bold small mb-1 text-dark">Ý kiến / Nhận xét thẩm định của TBM:</label>
+                                                                                <textarea name="ghiChu" id="ghiChuCH_@item.Id" class="md-textarea mb-3" rows="3" placeholder="Nhập nhận xét chuyên môn (Bắt buộc nếu Từ chối)..."></textarea>
+                                                                                <div class="d-flex gap-2">
+                                                                                    <button type="button" onclick="xacNhanDuyetCH(@item.Id, true)" class="md-btn md-btn-success flex-fill">
+                                                                                        <span class="material-symbols-outlined" style="font-size: 16px;">verified</span> Phê duyệt đạt
+                                                                                    </button>
+                                                                                    <button type="button" onclick="xacNhanDuyetCH(@item.Id, false)" class="md-btn md-btn-danger flex-fill">
+                                                                                        <span class="material-symbols-outlined" style="font-size: 16px;">cancel</span> Từ chối duyệt
+                                                                                    </button>
+                                                                                </div>
+                                                                            </form>
+                                                                        </div>
+                                                                    }
                                                                 }
                                                                 else
                                                                 {
@@ -633,7 +676,7 @@ else
                                         {
                                             <input type="checkbox" name="ids" value="@item.Id" form="frmBulkGV_TuLuan" class="form-check-input chk-TuLuan" onchange="updateSelectedCount('TuLuan')" />
                                         }
-                                        else if (vaiTro == "TBM" && item.TrangThai == "ChoDuyet")
+                                        else if (vaiTro == "TBM" && item.TrangThai == "ChoDuyet" && item.NguoiTaoId != userId)
                                         {
                                             <input type="checkbox" name="ids" value="@item.Id" form="frmBulkTBM_TuLuan" class="form-check-input chk-TuLuan" onchange="updateSelectedCount('TuLuan')" />
                                         }
@@ -738,13 +781,22 @@ else
                                                 <button type="button" class="md-btn md-btn-sm md-btn-outlined w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
                                                     <span class="material-symbols-outlined" style="font-size: 14px;">visibility</span> Chi tiết
                                                 </button>
-                                                <span class="text-muted small text-center">@(item.TrangThai == "DaDuyet" ? "Đã duyệt" : "Đang chờ duyệt")</span>
+                                                @if (item.TrangThai == "DaDuyet" && daSuDungIds.Contains(item.Id))
+                                                {
+                                                    <span class="badge bg-secondary bg-opacity-10 text-secondary border py-1 text-wrap" title="Câu hỏi đã rút vào đề thi nên được khóa bảo vệ toàn vẹn">
+                                                        Đã dùng trong đề
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted small text-center">@(item.TrangThai == "DaDuyet" ? "Đã duyệt" : "Đang chờ duyệt")</span>
+                                                }
                                             </div>
                                         }
                                     }
                                     else if (vaiTro == "TBM")
                                     {
-                                        @if (item.TrangThai == "ChoDuyet")
+                                        @if (item.TrangThai == "ChoDuyet" && item.NguoiTaoId != userId)
                                         {
                                             <div class="d-flex flex-column gap-1">
                                                 <button type="button" class="md-btn md-btn-sm md-btn-primary w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietCH_@item.Id">
@@ -893,23 +945,38 @@ else
 
                                                                 @if (vaiTro == "TBM" && item.TrangThai == "ChoDuyet")
                                                                 {
-                                                                    <div class="mt-auto border-top pt-3">
-                                                                        <form method="post" asp-action="ThamDinh" id="formThamDinhCH_@item.Id">
-                                                                            <input type="hidden" name="id" value="@item.Id" />
-                                                                            <input type="hidden" name="tab" value="TuLuan" />
-                                                                            <input type="hidden" name="chapNhan" id="chapNhanCH_@item.Id" value="true" />
-                                                                            <label class="fw-bold small mb-1 text-dark">Ý kiến / Nhận xét thẩm định của TBM:</label>
-                                                                            <textarea name="ghiChu" id="ghiChuCH_@item.Id" class="md-textarea mb-3" rows="3" placeholder="Nhập nhận xét chuyên môn (Bắt buộc nếu Từ chối)..."></textarea>
-                                                                            <div class="d-flex gap-2">
-                                                                                <button type="button" onclick="xacNhanDuyetCH(@item.Id, true)" class="md-btn md-btn-success flex-fill">
-                                                                                    <span class="material-symbols-outlined" style="font-size: 16px;">verified</span> Phê duyệt đạt
-                                                                                </button>
-                                                                                <button type="button" onclick="xacNhanDuyetCH(@item.Id, false)" class="md-btn md-btn-danger flex-fill">
-                                                                                    <span class="material-symbols-outlined" style="font-size: 16px;">cancel</span> Từ chối duyệt
-                                                                                </button>
+                                                                    if (item.NguoiTaoId == userId)
+                                                                    {
+                                                                        <div class="mt-auto border-top pt-3">
+                                                                            <div class="alert alert-warning small mb-2">
+                                                                                <span class="material-symbols-outlined align-middle fs-6">info</span>
+                                                                                Bạn là người biên soạn câu hỏi này nên không thể tự thẩm định để đảm bảo tính khách quan 2 cấp.
                                                                             </div>
-                                                                        </form>
-                                                                    </div>
+                                                                            <div class="text-end">
+                                                                                <button type="button" class="md-btn md-btn-outlined md-btn-sm" data-bs-dismiss="modal">Đóng</button>
+                                                                            </div>
+                                                                        </div>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <div class="mt-auto border-top pt-3">
+                                                                            <form method="post" asp-action="ThamDinh" id="formThamDinhCH_@item.Id">
+                                                                                <input type="hidden" name="id" value="@item.Id" />
+                                                                                <input type="hidden" name="tab" value="TuLuan" />
+                                                                                <input type="hidden" name="chapNhan" id="chapNhanCH_@item.Id" value="true" />
+                                                                                <label class="fw-bold small mb-1 text-dark">Ý kiến / Nhận xét thẩm định của TBM:</label>
+                                                                                <textarea name="ghiChu" id="ghiChuCH_@item.Id" class="md-textarea mb-3" rows="3" placeholder="Nhập nhận xét chuyên môn (Bắt buộc nếu Từ chối)..."></textarea>
+                                                                                <div class="d-flex gap-2">
+                                                                                    <button type="button" onclick="xacNhanDuyetCH(@item.Id, true)" class="md-btn md-btn-success flex-fill">
+                                                                                        <span class="material-symbols-outlined" style="font-size: 16px;">verified</span> Phê duyệt đạt
+                                                                                    </button>
+                                                                                    <button type="button" onclick="xacNhanDuyetCH(@item.Id, false)" class="md-btn md-btn-danger flex-fill">
+                                                                                        <span class="material-symbols-outlined" style="font-size: 16px;">cancel</span> Từ chối duyệt
+                                                                                    </button>
+                                                                                </div>
+                                                                            </form>
+                                                                        </div>
+                                                                    }
                                                                 }
                                                                 else
                                                                 {

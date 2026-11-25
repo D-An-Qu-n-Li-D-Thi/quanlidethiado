@@ -11,6 +11,7 @@ namespace BUS
     {
         Task<List<MaTranDe>> LayDanhSachMaTranAsync(int? monHocId = null, string? trangThai = null);
         Task<MaTranDe?> LayChiTietMaTranAsync(int id);
+        Task<List<int>> LayMonHocIdsDaTaoMaTranAsync(int userId);
         Task<(bool ThanhCong, string ThongBao)> TaoMaTranAsync(MaTranDe maTran, List<ChiTietMaTran> chiTiets);
         Task<(bool ThanhCong, string ThongBao)> GuiDuyetMaTranAsync(int id, int nguoiGuiId);
         Task<(bool ThanhCong, string ThongBao)> ThamDinhMaTranAsync(int id, bool chapNhan, int nguoiDuyetId, string? ghiChu);
@@ -34,19 +35,28 @@ namespace BUS
         public async Task<MaTranDe?> LayChiTietMaTranAsync(int id)
             => await _maTranDAL.LayChiTietMaTranAsync(id);
 
+        public async Task<List<int>> LayMonHocIdsDaTaoMaTranAsync(int userId)
+            => await _maTranDAL.LayMonHocIdsDaTaoMaTranCuaNguoiDungAsync(userId);
+
         public async Task<(bool ThanhCong, string ThongBao)> TaoMaTranAsync(MaTranDe maTran, List<ChiTietMaTran> chiTiets)
         {
             if (string.IsNullOrWhiteSpace(maTran.TenMaTran))
-                return (false, "TÃªn ma tráº­n Ä‘á» khÃ´ng Ä‘Æ°á»£c Ä‘á»ƒ trá»‘ng.");
+                return (false, "Tên ma trận đề không được để trống.");
+
+            if (maTran.ThoiGianLamBai <= 0)
+                return (false, "Thời gian làm bài phải lớn hơn 0 phút.");
 
             if (chiTiets == null || !chiTiets.Any())
-                return (false, "Ma tráº­n Ä‘á» pháº£i cÃ³ Ã­t nháº¥t má»™t tiÃªu chÃ­ phÃ¢n bá»• cÃ¢u há»i.");
+                return (false, "Ma trận đề phải có ít nhất một tiêu chí phân bổ câu hỏi.");
+
+            if (chiTiets.Any(c => c.SoLuongCau <= 0 || c.DiemMoiCau <= 0))
+                return (false, "Mỗi tiêu chí trong ma trận phải có số lượng câu và điểm mỗi câu lớn hơn 0.");
 
             int tongCau = chiTiets.Sum(c => c.SoLuongCau);
             decimal tongDiem = chiTiets.Sum(c => c.SoLuongCau * c.DiemMoiCau);
 
-            if (tongCau <= 0) return (false, "Tá»•ng sá»‘ cÃ¢u há»i cá»§a ma tráº­n pháº£i lá»›n hÆ¡n 0.");
-            if (tongDiem != 10.00m) return (false, $"Tá»•ng Ä‘iá»ƒm cá»§a toÃ n bá»™ Ä‘á» thi pháº£i Ä‘Ãºng 10.00 Ä‘iá»ƒm. Hiá»‡n táº¡i tá»•ng lÃ  {tongDiem:0.##} Ä‘iá»ƒm.");
+            if (tongCau <= 0) return (false, "Tổng số câu hỏi của ma trận phải lớn hơn 0.");
+            if (tongDiem != 10.00m) return (false, $"Tổng điểm của toàn bộ đề thi phải đúng 10.00 điểm. Hiện tại tổng là {tongDiem:0.##} điểm.");
 
             maTran.TongSoCau = tongCau;
             maTran.TongDiem = 10.00m;
@@ -56,26 +66,55 @@ namespace BUS
             maTran.NgayTao = DateTime.Now;
 
             await _maTranDAL.TaoMaTranAsync(maTran, chiTiets);
-            return (true, "Táº¡o ma tráº­n Ä‘á» thi thÃ nh cÃ´ng! Äang á»Ÿ tráº¡ng thÃ¡i NhÃ¡p.");
+            return (true, "Tạo ma trận đề thi thành công! Đang ở trạng thái Nháp.");
         }
 
         public async Task<(bool ThanhCong, string ThongBao)> GuiDuyetMaTranAsync(int id, int nguoiGuiId)
         {
             var mt = await _maTranDAL.LayChiTietMaTranAsync(id);
-            if (mt == null) return (false, "KhÃ´ng tÃ¬m tháº¥y ma tráº­n Ä‘á» thi.");
-            if (mt.NguoiTaoId != nguoiGuiId) return (false, "Báº¡n chá»‰ Ä‘Æ°á»£c gá»­i duyá»‡t ma tráº­n do mÃ¬nh láº­p.");
-            if (mt.TrangThai != "Nhap" && mt.TrangThai != "TuChoi") return (false, "Tráº¡ng thÃ¡i ma tráº­n khÃ´ng há»£p lá»‡ Ä‘á»ƒ gá»­i duyá»‡t.");
+            if (mt == null) return (false, "Không tìm thấy ma trận đề thi.");
+            if (mt.NguoiTaoId != nguoiGuiId) return (false, "Bạn chỉ được gửi duyệt ma trận do mình lập.");
+            if (mt.TrangThai != "Nhap" && mt.TrangThai != "TuChoi") return (false, "Trạng thái ma trận không hợp lệ để gửi duyệt.");
 
             await _maTranDAL.CapNhatTrangThaiMaTranAsync(id, "ChoDuyet");
-            return (true, "ÄÃ£ gá»­i ma tráº­n Ä‘á» thi lÃªn TrÆ°á»Ÿng bá»™ mÃ´n tháº©m Ä‘á»‹nh.");
+            return (true, "Đã gửi ma trận đề thi lên Trưởng bộ môn thẩm định.");
         }
 
         public async Task<(bool ThanhCong, string ThongBao)> ThamDinhMaTranAsync(int id, bool chapNhan, int nguoiDuyetId, string? ghiChu)
         {
             var mt = await _maTranDAL.LayChiTietMaTranAsync(id);
-            if (mt == null) return (false, "KhÃ´ng tÃ¬m tháº¥y ma tráº­n.");
-            if (mt.TrangThai != "ChoDuyet") return (false, "Ma tráº­n khÃ´ng á»Ÿ tráº¡ng thÃ¡i Chá» duyá»‡t.");
-            if (!chapNhan && string.IsNullOrWhiteSpace(ghiChu)) return (false, "Vui lÃ²ng nháº­p lÃ½ do tá»« chá»‘i ma tráº­n.");
+            if (mt == null) return (false, "Không tìm thấy ma trận.");
+            if (mt.NguoiTaoId == nguoiDuyetId)
+                return (false, "Bạn không thể tự thẩm định ma trận đề do chính mình lập để đảm bảo tính khách quan.");
+            if (mt.TrangThai != "ChoDuyet") return (false, "Ma trận không ở trạng thái Chờ duyệt.");
+            if (!chapNhan && string.IsNullOrWhiteSpace(ghiChu)) return (false, "Vui lòng nhập lý do từ chối ma trận.");
+
+            if (chapNhan)
+            {
+                // Kiểm tra ngân hàng câu hỏi đã duyệt có đủ số lượng cho từng tiêu chí của ma trận hay không
+                var thongKeDaDuyet = await _cauHoiDAL.LayThongKeSoLuongCauHoiDaDuyetAsync(mt.MonHocId);
+                var yeuCauTheoNhom = mt.ChiTietMaTrans
+                    .GroupBy(c => new { c.ChuongId, c.LoaiCauHoi, c.MucDo })
+                    .Select(g => new
+                    {
+                        g.Key.ChuongId,
+                        g.Key.LoaiCauHoi,
+                        g.Key.MucDo,
+                        TenChuong = g.First().Chuong?.TenChuong ?? $"Chương #{g.Key.ChuongId}",
+                        SoCauCan = g.Sum(x => x.SoLuongCau)
+                    });
+
+                foreach (var yc in yeuCauTheoNhom)
+                {
+                    string key = $"{yc.ChuongId}_{yc.LoaiCauHoi}_{yc.MucDo}";
+                    int hienCo = thongKeDaDuyet.TryGetValue(key, out var val) ? val : 0;
+                    if (hienCo < yc.SoCauCan)
+                    {
+                        string loaiLabel = yc.LoaiCauHoi == "TracNghiem" ? "Trắc nghiệm" : "Tự luận";
+                        return (false, $"Ngân hàng câu hỏi đã duyệt chưa đủ để phê duyệt ma trận tại '{yc.TenChuong}' ({loaiLabel} - {yc.MucDo}): cần {yc.SoCauCan} câu, hiện mới duyệt {hienCo} câu.");
+                    }
+                }
+            }
 
             string newStatus = chapNhan ? "DaDuyet" : "TuChoi";
             await _maTranDAL.CapNhatTrangThaiMaTranAsync(id, newStatus);
@@ -89,11 +128,10 @@ namespace BUS
                 NguoiDuyetId = nguoiDuyetId
             });
 
-            return (true, chapNhan ? "ÄÃ£ phÃª duyá»‡t ma tráº­n Ä‘á» thi." : "ÄÃ£ tá»« chá»‘i ma tráº­n vÃ  gá»­i gÃ³p Ã½.");
+            return (true, chapNhan ? "Đã phê duyệt ma trận đề thi." : "Đã từ chối ma trận và gửi góp ý.");
         }
 
         public async Task<List<ThongKeGiangVienDto>> ThongKeTienDoGiangVienAsync(List<int> monIdsDuocPhanCong, int? monHocId = null)
             => await _maTranDAL.ThongKeTienDoGiangVienAsync(monIdsDuocPhanCong, monHocId);
     }
 }
-

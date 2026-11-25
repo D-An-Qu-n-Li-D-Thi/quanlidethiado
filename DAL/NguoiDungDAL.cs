@@ -200,8 +200,15 @@ namespace DAL
 
         public async Task<bool> CapNhatQuyenVaTrangThaiAsync(int userId, int vaiTroId, string trangThai, int? khoaBoMonId)
         {
+            // Đồng bộ luôn cột BoMon (chuỗi) theo KhoaBoMonId để tránh sót tên bộ môn cũ
             string sql = @"UPDATE NguoiDung 
-                           SET VaiTroId = @VaiTroId, TrangThai = @TrangThai, KhoaBoMonId = @KhoaBoMonId 
+                           SET VaiTroId = @VaiTroId,
+                               TrangThai = @TrangThai,
+                               KhoaBoMonId = @KhoaBoMonId,
+                               BoMon = CASE
+                                   WHEN @KhoaBoMonId IS NULL THEN NULL
+                                   ELSE (SELECT TenBoMon FROM KhoaBoMon WHERE Id = @KhoaBoMonId LIMIT 1)
+                               END
                            WHERE Id = @Id";
             int rows = await DatabaseHelper.ExecuteNonQueryAsync(sql,
                 new MySqlParameter("@VaiTroId", vaiTroId),

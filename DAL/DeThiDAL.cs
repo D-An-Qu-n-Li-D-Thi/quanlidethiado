@@ -515,5 +515,38 @@ namespace DAL
             }
             return list;
         }
+
+        public async Task<Dictionary<int, (int SoLanTrongDot, int TongSoLan)>> LaySoLanSuDungCauHoiTrongMonAsync(int monHocId, int? dotThiId = null)
+        {
+            var pList = new List<MySqlParameter> { new MySqlParameter("@MonHocId", monHocId) };
+            string dotSelect = dotThiId.HasValue
+                ? "SUM(CASE WHEN d.DotThiId = @DotThiId THEN 1 ELSE 0 END) AS SoLanTrongDot"
+                : "0 AS SoLanTrongDot";
+
+            if (dotThiId.HasValue)
+            {
+                pList.Add(new MySqlParameter("@DotThiId", dotThiId.Value));
+            }
+
+            string sql = $@"
+                SELECT ct.CauHoiId,
+                       COUNT(*) AS TongSoLan,
+                       {dotSelect}
+                FROM ChiTietDeThiGoc ct
+                JOIN DeThiGoc d ON ct.DeThiGocId = d.Id
+                WHERE d.MonHocId = @MonHocId
+                GROUP BY ct.CauHoiId";
+
+            var dt = await DatabaseHelper.ExecuteDataTableAsync(sql, pList.ToArray());
+            var map = new Dictionary<int, (int SoLanTrongDot, int TongSoLan)>();
+            foreach (DataRow r in dt.Rows)
+            {
+                int chId = DatabaseHelper.GetValue<int>(r, "CauHoiId");
+                int tong = Convert.ToInt32(r["TongSoLan"]);
+                int trongDot = Convert.ToInt32(r["SoLanTrongDot"]);
+                map[chId] = (trongDot, tong);
+            }
+            return map;
+        }
     }
 }

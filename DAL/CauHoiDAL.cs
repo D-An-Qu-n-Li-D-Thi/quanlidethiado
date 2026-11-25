@@ -545,5 +545,64 @@ namespace DAL
 
             return dict;
         }
+
+        public async Task<Dictionary<int, string>> LayLichSuTuChoiMoiNhatMapAsync(string loaiDoiTuong, List<int> doiTuongIds)
+        {
+            var map = new Dictionary<int, string>();
+            if (doiTuongIds == null || doiTuongIds.Count == 0) return map;
+
+            string idsStr = string.Join(",", doiTuongIds.Distinct());
+            string sql = $@"
+                SELECT ls.DoiTuongId, ls.GhiChu
+                FROM LichSuKiemDuyet ls
+                WHERE ls.LoaiDoiTuong = @LoaiDoiTuong
+                  AND ls.KetQua = 'KhongDat'
+                  AND ls.DoiTuongId IN ({idsStr})
+                ORDER BY ls.ThoiGian DESC, ls.Id DESC";
+
+            var dt = await DatabaseHelper.ExecuteDataTableAsync(sql, new MySqlParameter("@LoaiDoiTuong", loaiDoiTuong));
+            foreach (DataRow r in dt.Rows)
+            {
+                int id = DatabaseHelper.GetValue<int>(r, "DoiTuongId");
+                string? ghiChu = DatabaseHelper.GetValue<string>(r, "GhiChu");
+                if (!map.ContainsKey(id) && !string.IsNullOrEmpty(ghiChu))
+                {
+                    map[id] = ghiChu;
+                }
+            }
+            return map;
+        }
+
+        public async Task<List<int>> LayMonHocIdsDaSoanCuaNguoiDungAsync(int userId)
+        {
+            string sql = @"
+                SELECT DISTINCT ch.MonHocId
+                FROM CauHoi c
+                JOIN Chuong ch ON c.ChuongId = ch.Id
+                WHERE c.NguoiTaoId = @UserId";
+
+            var dt = await DatabaseHelper.ExecuteDataTableAsync(sql, new MySqlParameter("@UserId", userId));
+            var list = new List<int>();
+            foreach (DataRow r in dt.Rows)
+            {
+                list.Add(DatabaseHelper.GetValue<int>(r, "MonHocId"));
+            }
+            return list;
+        }
+
+        public async Task<HashSet<int>> LayCauHoiIdsDaSuDungAsync(List<int> cauHoiIds)
+        {
+            var set = new HashSet<int>();
+            if (cauHoiIds == null || cauHoiIds.Count == 0) return set;
+
+            string idsStr = string.Join(",", cauHoiIds.Distinct());
+            string sql = $"SELECT DISTINCT CauHoiId FROM ChiTietDeThiGoc WHERE CauHoiId IN ({idsStr})";
+            var dt = await DatabaseHelper.ExecuteDataTableAsync(sql);
+            foreach (DataRow r in dt.Rows)
+            {
+                set.Add(DatabaseHelper.GetValue<int>(r, "CauHoiId"));
+            }
+            return set;
+        }
     }
 }

@@ -53,10 +53,24 @@ namespace BUS
                 user.MaNhanVien = await _nguoiDungDAL.SinhMaNhanVienMoiAsync(prefix, user.Id);
             }
 
+            int? khoaBoMonCuId = user.KhoaBoMonId;
             bool ok = await _nguoiDungDAL.CapNhatQuyenVaTrangThaiAsync(userId, vaiTroId, trangThai, khoaBoMonId);
             if (!ok) return (false, "Cập nhật không thành công.");
 
-            return (true, $"Đã cập nhật tài khoản sang vai trò '{vt.TenVaiTro}', trạng thái '{trangThai}' (Mã NV: {user.MaNhanVien}).");
+            string ghiChuBoMon = string.Empty;
+            if (khoaBoMonCuId != khoaBoMonId)
+            {
+                string? tenBoMonMoi = khoaBoMonId.HasValue
+                    ? (await _nguoiDungDAL.LayKhoaBoMonTheoIdAsync(khoaBoMonId.Value))?.TenBoMon
+                    : null;
+                int soPhanCongDaGo = await _danhMucDAL.DonPhanCongKhacBoMonAsync(userId, khoaBoMonId, tenBoMonMoi);
+                if (soPhanCongDaGo > 0)
+                {
+                    ghiChuBoMon = $" Đồng thời đã gỡ {soPhanCongDaGo} phân công môn học thuộc bộ môn cũ.";
+                }
+            }
+
+            return (true, $"Đã cập nhật tài khoản sang vai trò '{vt.TenVaiTro}', trạng thái '{trangThai}' (Mã NV: {user.MaNhanVien}).{ghiChuBoMon}");
         }
 
         public async Task<string> SinhMaNhanVienMoiAsync(string prefix, int excludeUserId = 0)

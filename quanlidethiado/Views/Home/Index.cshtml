@@ -37,7 +37,7 @@
                 </div>
                 <div>
                     <div class="fs-4 fw-bold text-white mb-0" style="letter-spacing: -0.2px;">
-                        <span id="chaoBuoiText">Chào buổi sáng</span>, Giảng viên @(hoTen ?? "HuyMF")!
+                        <span id="chaoBuoiText">Chào buổi sáng</span>, @vaiTroTen @(hoTen ?? "Người dùng")!
                     </div>
                     <div class="text-white text-opacity-80 small">
                         Chúc bạn có một phiên làm việc hiệu quả và bảo mật trên hệ thống khảo thí.
@@ -167,7 +167,7 @@ else if (vaiTro == "TBM")
                 </div>
             </div>
             <div class="d-flex gap-2">
-                <a asp-controller="CauHoi" asp-action="Index" class="md-btn md-btn-sm md-btn-primary">Duyệt câu hỏi</a>
+                <a asp-controller="CauHoi" asp-action="ThamDinhHangLoat" class="md-btn md-btn-sm md-btn-primary">Duyệt câu hỏi</a>
                 <a asp-controller="MaTran" asp-action="Index" class="md-btn md-btn-sm md-btn-outlined">Duyệt ma trận</a>
             </div>
         </div>

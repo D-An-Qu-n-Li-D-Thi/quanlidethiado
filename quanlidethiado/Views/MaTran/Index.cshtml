@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Ma trận Đề thi";
     var vaiTro = Context.Session.GetString("VaiTro");
+    int userId = Context.Session.GetInt32("UserId") ?? 0;
     var gopYMap = ViewBag.GopYMap as Dictionary<int, string> ?? new Dictionary<int, string>();
 }
 
@@ -157,7 +158,7 @@ else
                                         </form>
                                     </div>
                                 }
-                                else if (vaiTro == "TBM" && m.TrangThai == "ChoDuyet")
+                                else if (vaiTro == "TBM" && m.TrangThai == "ChoDuyet" && m.NguoiTaoId != userId)
                                 {
                                     <div class="d-flex flex-column gap-1">
                                         <button type="button" class="md-btn md-btn-sm md-btn-primary w-100" data-bs-toggle="modal" data-bs-target="#modalChiTietMT_@m.Id">
@@ -387,22 +388,37 @@ else
 
                                                             @if (vaiTro == "TBM" && m.TrangThai == "ChoDuyet")
                                                             {
-                                                                <div class="mt-auto border-top pt-3">
-                                                                    <form method="post" asp-action="ThamDinh" id="formThamDinhMT_@m.Id">
-                                                                        <input type="hidden" name="id" value="@m.Id" />
-                                                                        <input type="hidden" name="chapNhan" id="chapNhanMT_@m.Id" value="true" />
-                                                                        <label class="fw-bold small mb-1 text-dark">Ý kiến / Nhận xét thẩm định của TBM:</label>
-                                                                        <textarea name="ghiChu" id="ghiChuMT_@m.Id" class="md-textarea mb-3" rows="3" placeholder="Nhập nhận xét chuyên môn (Bắt buộc nếu Từ chối)..."></textarea>
-                                                                        <div class="d-flex gap-2">
-                                                                            <button type="button" onclick="xacNhanDuyetMT(@m.Id, true)" class="md-btn md-btn-success flex-fill">
-                                                                                <span class="material-symbols-outlined" style="font-size: 16px;">verified</span> Phê duyệt đạt
-                                                                            </button>
-                                                                            <button type="button" onclick="xacNhanDuyetMT(@m.Id, false)" class="md-btn md-btn-danger flex-fill">
-                                                                                <span class="material-symbols-outlined" style="font-size: 16px;">cancel</span> Từ chối duyệt
-                                                                            </button>
+                                                                if (m.NguoiTaoId == userId)
+                                                                {
+                                                                    <div class="mt-auto border-top pt-3">
+                                                                        <div class="alert alert-warning small mb-2">
+                                                                            <span class="material-symbols-outlined align-middle fs-6">info</span>
+                                                                            Bạn là người lập ma trận này nên không thể tự thẩm định để đảm bảo tính khách quan 2 cấp.
                                                                         </div>
-                                                                    </form>
-                                                                </div>
+                                                                        <div class="text-end">
+                                                                            <button type="button" class="md-btn md-btn-outlined md-btn-sm" data-bs-dismiss="modal">Đóng</button>
+                                                                        </div>
+                                                                    </div>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <div class="mt-auto border-top pt-3">
+                                                                        <form method="post" asp-action="ThamDinh" id="formThamDinhMT_@m.Id">
+                                                                            <input type="hidden" name="id" value="@m.Id" />
+                                                                            <input type="hidden" name="chapNhan" id="chapNhanMT_@m.Id" value="true" />
+                                                                            <label class="fw-bold small mb-1 text-dark">Ý kiến / Nhận xét thẩm định của TBM:</label>
+                                                                            <textarea name="ghiChu" id="ghiChuMT_@m.Id" class="md-textarea mb-3" rows="3" placeholder="Nhập nhận xét chuyên môn (Bắt buộc nếu Từ chối)..."></textarea>
+                                                                            <div class="d-flex gap-2">
+                                                                                <button type="button" onclick="xacNhanDuyetMT(@m.Id, true)" class="md-btn md-btn-success flex-fill">
+                                                                                    <span class="material-symbols-outlined" style="font-size: 16px;">verified</span> Phê duyệt đạt
+                                                                                </button>
+                                                                                <button type="button" onclick="xacNhanDuyetMT(@m.Id, false)" class="md-btn md-btn-danger flex-fill">
+                                                                                    <span class="material-symbols-outlined" style="font-size: 16px;">cancel</span> Từ chối duyệt
+                                                                                </button>
+                                                                            </div>
+                                                                        </form>
+                                                                    </div>
+                                                                }
                                                             }
                                                             else
                                                             {

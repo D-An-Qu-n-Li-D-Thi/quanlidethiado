@@ -51,30 +51,27 @@ namespace quanlidethiado.Controllers
             if (vaiTro == "TBM" && user != null)
             {
                 // Trưởng bộ môn: Chỉ xem thống kê và câu hỏi/ma trận cần duyệt thuộc Bộ môn hiện tại quản lý
-                var tatCaMon = await _danhMucBUS.LayDanhSachMonHocAsync();
-                var monBoMonIds = tatCaMon
-                    .Where(m => (user.KhoaBoMonId.HasValue && m.KhoaBoMonId == user.KhoaBoMonId)
-                             || (!string.IsNullOrEmpty(user.BoMon) && m.BoMonQuanLy == user.BoMon))
-                    .Select(m => m.Id)
-                    .ToList();
+                var monBoMonIds = await _danhMucBUS.LayMonHocQuanLyBoMonAsync(user);
 
-                ViewBag.TongCauTN = dsTn.Count(c => c.Chuong != null && monBoMonIds.Contains(c.Chuong.MonHocId));
-                ViewBag.TongCauTL = dsTl.Count(c => c.Chuong != null && monBoMonIds.Contains(c.Chuong.MonHocId));
-                ViewBag.TongMaTran = dsMt.Count(m => monBoMonIds.Contains(m.MonHocId));
+                ViewBag.TongCauTN = dsTn.Count(c => c.TrangThai != "Nhap" && c.Chuong != null && monBoMonIds.Contains(c.Chuong.MonHocId));
+                ViewBag.TongCauTL = dsTl.Count(c => c.TrangThai != "Nhap" && c.Chuong != null && monBoMonIds.Contains(c.Chuong.MonHocId));
+                ViewBag.TongMaTran = dsMt.Count(m => m.TrangThai != "Nhap" && monBoMonIds.Contains(m.MonHocId));
                 ViewBag.TongDeThi = dsDe.Count(d => monBoMonIds.Contains(d.MonHocId));
 
-                // Số lượng chờ duyệt CHỈ tính trong phạm vi Bộ môn hiện tại
-                ViewBag.ChoDuyetCauHoi = dsTn.Count(c => c.TrangThai == "ChoDuyet" && c.Chuong != null && monBoMonIds.Contains(c.Chuong.MonHocId))
-                                       + dsTl.Count(c => c.TrangThai == "ChoDuyet" && c.Chuong != null && monBoMonIds.Contains(c.Chuong.MonHocId));
-                ViewBag.ChoDuyetMaTran = dsMt.Count(m => m.TrangThai == "ChoDuyet" && monBoMonIds.Contains(m.MonHocId));
+                // Số lượng chờ duyệt CHỈ tính trong phạm vi Bộ môn hiện tại và do giảng viên khác soạn
+                ViewBag.ChoDuyetCauHoi = dsTn.Count(c => c.TrangThai == "ChoDuyet" && c.NguoiTaoId != userId && c.Chuong != null && monBoMonIds.Contains(c.Chuong.MonHocId))
+                                       + dsTl.Count(c => c.TrangThai == "ChoDuyet" && c.NguoiTaoId != userId && c.Chuong != null && monBoMonIds.Contains(c.Chuong.MonHocId));
+                ViewBag.ChoDuyetMaTran = dsMt.Count(m => m.TrangThai == "ChoDuyet" && m.NguoiTaoId != userId && monBoMonIds.Contains(m.MonHocId));
             }
             else if (vaiTro == "GV" && user != null)
             {
                 var monDuocGiao = await _danhMucBUS.LayMonHocIdsDuocPhanCongAsync(userId);
+                var monDaSoan = await _cauHoiBUS.LayMonHocIdsDaSoanAsync(userId);
+                var monDuocXem = monDuocGiao.Union(monDaSoan).ToList();
 
-                ViewBag.TongCauTN = dsTn.Count(c => c.NguoiTaoId == userId);
-                ViewBag.TongCauTL = dsTl.Count(c => c.NguoiTaoId == userId);
-                ViewBag.TongMaTran = dsMt.Count(m => m.NguoiTaoId == userId);
+                ViewBag.TongCauTN = dsTn.Count(c => c.NguoiTaoId == userId || (c.TrangThai == "DaDuyet" && c.Chuong != null && monDuocXem.Contains(c.Chuong.MonHocId)));
+                ViewBag.TongCauTL = dsTl.Count(c => c.NguoiTaoId == userId || (c.TrangThai == "DaDuyet" && c.Chuong != null && monDuocXem.Contains(c.Chuong.MonHocId)));
+                ViewBag.TongMaTran = dsMt.Count(m => m.NguoiTaoId == userId || (m.TrangThai == "DaDuyet" && monDuocXem.Contains(m.MonHocId)));
                 ViewBag.TongDeThi = dsDe.Count(d => monDuocGiao.Contains(d.MonHocId));
 
                 ViewBag.ChoDuyetCauHoi = 0;

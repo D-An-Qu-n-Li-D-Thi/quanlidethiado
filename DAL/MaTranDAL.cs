@@ -303,5 +303,17 @@ namespace DAL
 
             return result;
         }
+
+        public async Task<List<int>> LayMonHocIdsDaTaoMaTranCuaNguoiDungAsync(int userId)
+        {
+            string sql = "SELECT DISTINCT MonHocId FROM MaTranDe WHERE NguoiTaoId = @UserId";
+            var dt = await DatabaseHelper.ExecuteDataTableAsync(sql, new MySqlParameter("@UserId", userId));
+            var list = new List<int>();
+            foreach (DataRow r in dt.Rows)
+            {
+                list.Add(DatabaseHelper.GetValue<int>(r, "MonHocId"));
+            }
+            return list;
+        }
     }
 }

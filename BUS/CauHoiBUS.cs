@@ -16,6 +16,10 @@ namespace BUS
         Task<List<CauHoiTuLuan>> LayDanhSachTuLuanAsync(int? monHocId = null, int? chuongId = null);
         Task<CauHoi?> LayTheoIdAsync(int id);
         Task<List<LichSuKiemDuyet>> LayLichSuDuyetAsync(int cauHoiId);
+        Task<List<LichSuKiemDuyet>> LayLichSuDuyetAsync(string loaiDoiTuong, int doiTuongId);
+        Task<Dictionary<int, string>> LayMapGopYTuChoiAsync(string loaiDoiTuong, List<int> doiTuongIds);
+        Task<List<int>> LayMonHocIdsDaSoanAsync(int userId);
+        Task<HashSet<int>> LayCauHoiIdsDaSuDungAsync(List<int> cauHoiIds);
         Task<(bool ThanhCong, string ThongBao)> ThemMoiCauHoiAsync(CauHoi cauHoi);
         Task<(bool ThanhCong, string ThongBao)> CapNhatTracNghiemAsync(int id, int nguoiSuaId, int chuongId, string mucDo, string noiDung, List<string> dsDapAn, int dapAnDung);
         Task<(bool ThanhCong, string ThongBao)> CapNhatTuLuanAsync(int id, int nguoiSuaId, int chuongId, string mucDo, string noiDung, string huongDanCham, string? thangDiem, decimal diemMacDinh, int soDong);
@@ -50,6 +54,18 @@ namespace BUS
         public async Task<List<LichSuKiemDuyet>> LayLichSuDuyetAsync(int cauHoiId)
             => await _cauHoiDAL.LayLichSuDuyetAsync("CauHoi", cauHoiId);
 
+        public async Task<List<LichSuKiemDuyet>> LayLichSuDuyetAsync(string loaiDoiTuong, int doiTuongId)
+            => await _cauHoiDAL.LayLichSuDuyetAsync(loaiDoiTuong, doiTuongId);
+
+        public async Task<Dictionary<int, string>> LayMapGopYTuChoiAsync(string loaiDoiTuong, List<int> doiTuongIds)
+            => await _cauHoiDAL.LayLichSuTuChoiMoiNhatMapAsync(loaiDoiTuong, doiTuongIds);
+
+        public async Task<List<int>> LayMonHocIdsDaSoanAsync(int userId)
+            => await _cauHoiDAL.LayMonHocIdsDaSoanCuaNguoiDungAsync(userId);
+
+        public async Task<HashSet<int>> LayCauHoiIdsDaSuDungAsync(List<int> cauHoiIds)
+            => await _cauHoiDAL.LayCauHoiIdsDaSuDungAsync(cauHoiIds);
+
         public async Task<(bool ThanhCong, string ThongBao)> ThemMoiCauHoiAsync(CauHoi cauHoi)
         {
             var (hopLe, loi) = cauHoi.KiemTraHopLe();
@@ -76,6 +92,8 @@ namespace BUS
             if (cauHoi == null) return (false, "Không tìm thấy câu hỏi.");
             if (cauHoi.NguoiTaoId != nguoiSuaId) return (false, "Bạn chỉ có quyền sửa câu hỏi do chính mình soạn thảo.");
             if (!cauHoi.CoTheChinhSua()) return (false, "Câu hỏi đã duyệt hoặc đang chờ duyệt, không thể chỉnh sửa trực tiếp. Vui lòng gửi yêu cầu mở khóa.");
+            if (await _cauHoiDAL.KiemTraCauHoiDaSuDungAsync(id))
+                return (false, "Câu hỏi đã được sử dụng trong đề thi, không thể chỉnh sửa nội dung hoặc đáp án.");
 
             cauHoi.ChuongId = chuongId;
             cauHoi.MucDo = mucDo;
@@ -107,6 +125,8 @@ namespace BUS
             if (cauHoi == null) return (false, "Không tìm thấy câu hỏi.");
             if (cauHoi.NguoiTaoId != nguoiSuaId) return (false, "Bạn chỉ có quyền sửa câu hỏi do chính mình tạo.");
             if (!cauHoi.CoTheChinhSua()) return (false, "Câu hỏi đã duyệt hoặc đang chờ duyệt, không thể chỉnh sửa trực tiếp.");
+            if (await _cauHoiDAL.KiemTraCauHoiDaSuDungAsync(id))
+                return (false, "Câu hỏi đã được sử dụng trong đề thi, không thể chỉnh sửa nội dung hoặc đáp án.");
 
             cauHoi.ChuongId = chuongId;
             cauHoi.MucDo = mucDo;
@@ -162,6 +182,8 @@ namespace BUS
         {
             var cauHoi = await _cauHoiDAL.LayTheoIdAsync(cauHoiId);
             if (cauHoi == null) return (false, "Không tìm thấy câu hỏi.");
+            if (cauHoi.NguoiTaoId == nguoiDuyetId)
+                return (false, "Bạn không thể tự thẩm định câu hỏi do chính mình biên soạn để đảm bảo tính khách quan.");
 
             try
             {
@@ -192,6 +214,8 @@ namespace BUS
             var cauHoi = await _cauHoiDAL.LayTheoIdAsync(cauHoiId);
             if (cauHoi == null) return (false, "Không tìm thấy câu hỏi.");
             if (cauHoi.NguoiTaoId != nguoiTaoId) return (false, "Bạn chỉ có thể xin mở khóa câu hỏi của chính mình.");
+            if (await _cauHoiDAL.KiemTraCauHoiDaSuDungAsync(cauHoiId))
+                return (false, "Câu hỏi đã được sử dụng trong đề thi, không thể mở khóa chỉnh sửa để đảm bảo tính toàn vẹn dữ liệu.");
 
             try
             {
@@ -209,6 +233,10 @@ namespace BUS
         {
             var cauHoi = await _cauHoiDAL.LayTheoIdAsync(cauHoiId);
             if (cauHoi == null) return (false, "Không tìm thấy câu hỏi.");
+            if (cauHoi.NguoiTaoId == nguoiDuyetId)
+                return (false, "Bạn không thể tự xử lý yêu cầu mở khóa câu hỏi do chính mình soạn.");
+            if (dongY && await _cauHoiDAL.KiemTraCauHoiDaSuDungAsync(cauHoiId))
+                return (false, "Câu hỏi đã được sử dụng trong đề thi, không thể mở khóa về trạng thái Nháp.");
 
             try
             {

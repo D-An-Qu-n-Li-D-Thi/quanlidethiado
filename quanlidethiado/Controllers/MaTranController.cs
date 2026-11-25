@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using BUS;
 using DTO;
@@ -32,64 +33,34 @@ namespace quanlidethiado.Controllers
             _cauHoiBUS = cauHoiBUS;
         }
 
-        private async Task<List<int>> LayMonHocDuocPhanCongAsync(int userId)
+        private async Task<List<int>> LayMonHocDuocXemAsync(int userId, string vaiTro)
         {
             var user = await _nguoiDungBUS.LayTheoIdAsync(userId);
             if (user == null) return new List<int>();
 
-            var monDuocGiao = await _danhMucBUS.LayMonHocIdsDuocPhanCongAsync(userId);
-            var tatCaMaTran = await _maTranBUS.LayDanhSachMaTranAsync();
-            var monDaTaoMaTran = tatCaMaTran
-                .Where(m => m.NguoiTaoId == userId)
-                .Select(m => m.MonHocId)
-                .Distinct()
-                .ToList();
-
-            var tatCaMon = await _danhMucBUS.LayDanhSachMonHocAsync();
-            var monBoMon = new List<int>();
-            if (user.VaiTro?.TenVaiTro == "TBM")
+            if (vaiTro == "TBM")
             {
-                monBoMon = tatCaMon
-                    .Where(m => (user.KhoaBoMonId.HasValue && m.KhoaBoMonId == user.KhoaBoMonId)
-                             || (!string.IsNullOrEmpty(user.BoMon) && m.BoMonQuanLy == user.BoMon))
-                    .Select(m => m.Id)
-                    .ToList();
+                // Trưởng bộ môn: chỉ xem và quản lý ma trận thuộc Bộ môn hiện tại
+                return await _danhMucBUS.LayMonHocQuanLyBoMonAsync(user);
             }
 
-            return monDuocGiao.Union(monDaTaoMaTran).Union(monBoMon).Distinct().ToList();
+            var monDuocGiao = await _danhMucBUS.LayMonHocIdsDuocPhanCongAsync(userId);
+            var monDaTaoMaTran = await _maTranBUS.LayMonHocIdsDaTaoMaTranAsync(userId);
+            return monDuocGiao.Union(monDaTaoMaTran).Distinct().ToList();
+        }
+
+        private async Task<List<int>> LayMonHocDuocThamDinhAsync(int userId)
+        {
+            var user = await _nguoiDungBUS.LayTheoIdAsync(userId);
+            if (user == null) return new List<int>();
+            return await _danhMucBUS.LayMonHocQuanLyBoMonAsync(user);
         }
 
         private async Task<List<int>> LayMonHocDuocSoanThaoAsync(int userId)
         {
             var user = await _nguoiDungBUS.LayTheoIdAsync(userId);
             if (user == null) return new List<int>();
-
-            string? khoaCuaUser = user.KhoaBoMon?.KhoaTrucThuoc;
-            int? boMonIdCuaUser = user.KhoaBoMonId;
-            string? tenBoMonCuaUser = user.KhoaBoMon?.TenBoMon ?? user.BoMon;
-
-            if (!boMonIdCuaUser.HasValue && string.IsNullOrEmpty(khoaCuaUser))
-            {
-                return await _danhMucBUS.LayMonHocIdsDuocPhanCongAsync(userId);
-            }
-
-            var tatCaMon = await _danhMucBUS.LayDanhSachMonHocAsync();
-
-            var queryMonCuaBoMon = tatCaMon
-                .Where(m => (boMonIdCuaUser.HasValue && m.KhoaBoMonId == boMonIdCuaUser.Value)
-                         || (!string.IsNullOrEmpty(tenBoMonCuaUser) && m.BoMonQuanLy == tenBoMonCuaUser));
-
-            var monDuocPhanCongIds = await _danhMucBUS.LayMonHocIdsDuocPhanCongAsync(userId);
-
-            var queryMonPhanCongCungKhoa = tatCaMon
-                .Where(m => monDuocPhanCongIds.Contains(m.Id)
-                         && (m.KhoaBoMonId == boMonIdCuaUser
-                             || (!string.IsNullOrEmpty(khoaCuaUser) && m.KhoaBoMon != null && m.KhoaBoMon.KhoaTrucThuoc == khoaCuaUser)));
-
-            return queryMonCuaBoMon.Select(m => m.Id)
-                .Union(queryMonPhanCongCungKhoa.Select(m => m.Id))
-                .Distinct()
-                .ToList();
+            return await _danhMucBUS.LayMonHocDuocSoanThaoAsync(user);
         }
 
         [HttpGet]
@@ -97,29 +68,29 @@ namespace quanlidethiado.Controllers
         {
             string vaiTro = HttpContext.Session.GetString("VaiTro") ?? "";
             int userId = HttpContext.Session.GetInt32("UserId")!.Value;
-            var monIds = await LayMonHocDuocPhanCongAsync(userId);
+            var monIds = await LayMonHocDuocXemAsync(userId, vaiTro);
 
             var tatCaMon = await _danhMucBUS.LayDanhSachMonHocAsync();
             ViewBag.DanhSachMonHoc = tatCaMon.Where(m => monIds.Contains(m.Id)).ToList();
 
-            var list = (await _maTranBUS.LayDanhSachMaTranAsync(monHocId))
-                .Where(m => monIds.Contains(m.MonHocId) || m.NguoiTaoId == userId)
-                .ToList();
+            var list = await _maTranBUS.LayDanhSachMaTranAsync(monHocId);
 
             if (vaiTro == "TBM")
-                list = list.Where(m => m.NguoiTaoId == userId || m.TrangThai != "Nhap").ToList();
-            else if (vaiTro == "GV")
-                list = list.Where(m => m.NguoiTaoId == userId || m.TrangThai == "DaDuyet").ToList();
-
-            var gopYMap = new Dictionary<int, string>();
-            foreach (var m in list.Where(x => x.TrangThai == "TuChoi"))
             {
-                var ls = await _cauHoiBUS.LayLichSuDuyetAsync(m.Id);
-                var latestFail = ls.FirstOrDefault(x => x.KetQua == "KhongDat");
-                if (latestFail != null && !string.IsNullOrEmpty(latestFail.GhiChu))
-                    gopYMap[m.Id] = latestFail.GhiChu;
+                // TBM chỉ xem và duyệt các ma trận thuộc Bộ môn hiện tại
+                list = list.Where(m => monIds.Contains(m.MonHocId) && m.TrangThai != "Nhap").ToList();
             }
-            ViewBag.GopYMap = gopYMap;
+            else if (vaiTro == "GV")
+            {
+                list = list
+                    .Where(m => (monIds.Contains(m.MonHocId) || m.NguoiTaoId == userId)
+                             && (m.NguoiTaoId == userId || m.TrangThai == "DaDuyet"))
+                    .ToList();
+            }
+
+            // Lấy lịch sử từ chối theo đúng đối tượng "MaTran" (tránh lỗi lấy nhầm ID của Câu hỏi)
+            var tuChoiIds = list.Where(x => x.TrangThai == "TuChoi").Select(x => x.Id).ToList();
+            ViewBag.GopYMap = await _cauHoiBUS.LayMapGopYTuChoiAsync("MaTran", tuChoiIds);
 
             return View(list);
         }
@@ -197,7 +168,7 @@ namespace quanlidethiado.Controllers
         public async Task<IActionResult> ThamDinh(int id, bool chapNhan, string? ghiChu)
         {
             int userId = HttpContext.Session.GetInt32("UserId")!.Value;
-            var monIds = await LayMonHocDuocPhanCongAsync(userId);
+            var monIds = await LayMonHocDuocThamDinhAsync(userId);
             var mt = await _maTranBUS.LayChiTietMaTranAsync(id);
 
             if (mt == null || !monIds.Contains(mt.MonHocId))
@@ -221,11 +192,15 @@ namespace quanlidethiado.Controllers
         public async Task<IActionResult> ThongKeTienDo(int? monHocId)
         {
             int userId = HttpContext.Session.GetInt32("UserId")!.Value;
-            var monIds = await LayMonHocDuocPhanCongAsync(userId);
+            var monIds = await LayMonHocDuocThamDinhAsync(userId);
             var tatCaMon = await _danhMucBUS.LayDanhSachMonHocAsync();
+
             if (!monIds.Any())
             {
-                monIds = tatCaMon.Select(m => m.Id).ToList();
+                // Nếu bộ môn hiện tại chưa có môn học nào, trả về danh sách rỗng thay vì fallback toàn trường
+                ViewBag.DanhSachMonHoc = new List<MonHoc>();
+                ViewBag.MonHocId = monHocId;
+                return View(new List<ThongKeGiangVienDto>());
             }
 
             ViewBag.DanhSachMonHoc = tatCaMon.Where(m => monIds.Contains(m.Id)).ToList();
@@ -233,15 +208,36 @@ namespace quanlidethiado.Controllers
             var data = await _maTranBUS.ThongKeTienDoGiangVienAsync(monIds, monHocId);
             return View(data);
         }
-    
+
         [HttpGet]
         public async Task<IActionResult> XemCauHoiMaTran(int maTranId, int? chuongId = null, string? loaiCauHoi = null, string? mucDo = null)
         {
             var mt = await _maTranBUS.LayChiTietMaTranAsync(maTranId);
             if (mt == null) return NotFound("Không tìm thấy ma trận đề.");
 
+            string vaiTro = HttpContext.Session.GetString("VaiTro") ?? "";
+            int userId = HttpContext.Session.GetInt32("UserId") ?? 0;
+            var monIds = await LayMonHocDuocXemAsync(userId, vaiTro);
+            bool coQuyen = (vaiTro == "TBM" && monIds.Contains(mt.MonHocId))
+                        || (vaiTro == "GV" && (monIds.Contains(mt.MonHocId) || mt.NguoiTaoId == userId));
+            if (!coQuyen)
+            {
+                return Forbid();
+            }
+
             var dsTN = await _cauHoiBUS.LayDanhSachTracNghiemAsync(mt.MonHocId, chuongId);
             var dsTL = await _cauHoiBUS.LayDanhSachTuLuanAsync(mt.MonHocId, chuongId);
+
+            if (vaiTro == "GV")
+            {
+                dsTN = dsTN.Where(c => c.NguoiTaoId == userId || c.TrangThai == "DaDuyet").ToList();
+                dsTL = dsTL.Where(c => c.NguoiTaoId == userId || c.TrangThai == "DaDuyet").ToList();
+            }
+            else if (vaiTro == "TBM")
+            {
+                dsTN = dsTN.Where(c => c.TrangThai != "Nhap").ToList();
+                dsTL = dsTL.Where(c => c.TrangThai != "Nhap").ToList();
+            }
 
             if (!string.IsNullOrEmpty(loaiCauHoi))
             {
@@ -269,5 +265,3 @@ namespace quanlidethiado.Controllers
         }
     }
 }
-
-
