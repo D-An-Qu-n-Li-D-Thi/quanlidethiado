@@ -429,8 +429,11 @@ else if (vaiTro == "Admin")
                 } else if (hours >= 13 && hours < 18) {
                     chaoEl.innerText = "Chào buổi chiều";
                     if (iconEl) iconEl.innerText = "partly_cloudy_day";
-                } else {
+                } else if (hours >= 18 && hours < 22) {
                     chaoEl.innerText = "Chào buổi tối";
+                    if (iconEl) iconEl.innerText = "nights_stay";
+                } else {
+                    chaoEl.innerText = "Chào buổi đêm";
                     if (iconEl) iconEl.innerText = "bedtime";
                 }
             }
